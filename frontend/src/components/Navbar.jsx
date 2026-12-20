@@ -19,7 +19,7 @@ export default function Navbar({ onMenu }) {
           <Menu size={20} />
         </button>
         <span className="text-sm font-semibold text-slate-800">
-          {user.institutionName || 'Platform Administration'}
+          {user.institutionName || 'Platforms Administration'}
         </span>
       </div>
       <div className="flex items-center gap-4">
