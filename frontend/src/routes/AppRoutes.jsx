@@ -21,6 +21,12 @@ import Prescriptions from '../pages/pharmacy/Prescriptions'
 import Stock from '../pages/pharmacy/Stock'
 import Medications from '../pages/pharmacy/Medications'
 import { PHARMACY_VIEW_ROLES, PHARMACY_STOCK_ROLES } from '../utils/roles'
+import Invoices from '../pages/billing/Invoices'
+import InvoiceDetail from '../pages/billing/InvoiceDetail'
+import Services from '../pages/billing/Services'
+import { BILLING_VIEW_ROLES } from '../utils/roles'
+import AuditLog from '../pages/audit/AuditLog'
+import { AUDIT_VIEW_ROLES } from '../utils/roles'
 
 export default function AppRoutes() {
   return (
@@ -150,6 +156,40 @@ export default function AppRoutes() {
             </ProtectedRoute>
           }
         />
+
+                <Route
+          path="/billing"
+          element={
+            <ProtectedRoute allowedRoles={BILLING_VIEW_ROLES}>
+              <Invoices />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/billing/invoices/:id"
+          element={
+            <ProtectedRoute allowedRoles={BILLING_VIEW_ROLES}>
+              <InvoiceDetail />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/billing/services"
+          element={
+            <ProtectedRoute allowedRoles={['INSTITUTION_ADMIN']}>
+              <Services />
+            </ProtectedRoute>
+          }
+        />
+                <Route
+          path="/audit"
+          element={
+            <ProtectedRoute allowedRoles={AUDIT_VIEW_ROLES}>
+              <AuditLog />
+            </ProtectedRoute>
+          }
+        />
+
       </Route>
       
       <Route path="*" element={<Navigate to="/dashboard" replace />} />

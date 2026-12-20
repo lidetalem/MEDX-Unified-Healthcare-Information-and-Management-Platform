@@ -1,12 +1,12 @@
 import {
-  LayoutDashboard, Building2, Users, HeartPulse, Stethoscope, CalendarDays,
-  ClipboardList, FlaskConical, ListChecks, Pill, Package, Tablets,
+  LayoutDashboard, Building2, Users, HeartPulse, Stethoscope, CalendarDays, ShieldCheck,
+  ClipboardList, FlaskConical, ListChecks, Pill, Package, Tablets, Receipt, Tags,
 } from 'lucide-react'
 import { NavLink } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import {
   PATIENT_VIEW_ROLES, APPOINTMENT_VIEW_ROLES, CLINICAL_VIEW_ROLES, LAB_VIEW_ROLES, LAB_MANAGE_ROLES,
-  PHARMACY_VIEW_ROLES, PHARMACY_STOCK_ROLES,
+  PHARMACY_VIEW_ROLES, PHARMACY_STOCK_ROLES, BILLING_VIEW_ROLES, AUDIT_VIEW_ROLES,
 } from '../utils/roles'
 
 const MENU = [
@@ -19,7 +19,10 @@ const MENU = [
   { to: '/pharmacy', label: 'Pharmacy', icon: Pill, roles: PHARMACY_VIEW_ROLES },
   { to: '/pharmacy/stock', label: 'Stock', icon: Package, roles: PHARMACY_STOCK_ROLES },
   { to: '/pharmacy/medications', label: 'Medicines', icon: Tablets, roles: PHARMACY_STOCK_ROLES },
+  { to: '/billing', label: 'Billing', icon: Receipt, roles: BILLING_VIEW_ROLES },
+  { to: '/billing/services', label: 'Services and prices', icon: Tags, roles: ['INSTITUTION_ADMIN'] },
   { to: '/institutions', label: 'Institutions', icon: Building2, roles: ['SUPER_ADMIN'] },
+  { to: '/audit', label: 'Audit log', icon: ShieldCheck, roles: AUDIT_VIEW_ROLES },
   { to: '/users', label: 'Users', icon: Users, roles: ['SUPER_ADMIN', 'INSTITUTION_ADMIN'] },
 ]
 
@@ -43,7 +46,7 @@ export default function Sidebar({ open, onClose }) {
 
       {/* Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 w-64 shrink-0 bg-slate-900 text-slate-100 transition-transform
+        className={`fixed inset-y-0 left-0 z-40 w-64 shrink-0 bg-slate-900 text-slate-100 transition-transform print:hidden
           lg:static lg:translate-x-0
           ${open ? 'translate-x-0' : '-translate-x-full'}`}
       >
@@ -59,7 +62,7 @@ export default function Sidebar({ open, onClose }) {
             <NavLink
               key={to}
               to={to}
-              end={to === '/lab' || to === '/pharmacy'}
+             end={to === '/lab' || to === '/pharmacy' || to === '/billing'}
               onClick={onClose}
               className={({ isActive }) =>
                 `flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors ${

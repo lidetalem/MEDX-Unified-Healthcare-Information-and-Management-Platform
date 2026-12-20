@@ -1,0 +1,48 @@
+export const ACTION_LABELS = {
+  LOGIN: 'Login',
+  VIEW: 'Viewed',
+  LIST: 'Listed',
+  CREATE: 'Created',
+  UPDATE: 'Updated',
+  DELETE: 'Deleted',
+  DISPENSE: 'Dispensed',
+  COMPLETE: 'Completed',
+  CANCEL: 'Cancelled',
+  VOID: 'Voided',
+  COLLECT_SAMPLE: 'Collected sample',
+  ENTER_RESULT: 'Entered result',
+  RECORD_VITALS: 'Recorded vitals',
+  RECORD_PAYMENT: 'Recorded payment',
+  REFRESH_CHARGES: 'Refreshed charges',
+  ADD_ITEM: 'Added invoice line',
+  REMOVE_ITEM: 'Removed invoice line',
+  WRITE_OFF: 'Wrote off stock',
+  SET_ACTIVE: 'Activated / deactivated',
+  RESET_PASSWORD: 'Reset password',
+  CHANGE_PASSWORD: 'Changed password',
+  CHANGE_STATUS: 'Changed status',
+  SEED_DEFAULTS: 'Added common tests',
+}
+
+export const ENTITY_LABELS = {
+  AUTH: 'Authentication',
+  PATIENT: 'Patient',
+  APPOINTMENT: 'Appointment',
+  ENCOUNTER: 'Consultation',
+  LAB_ORDER: 'Lab order',
+  LAB_TEST: 'Lab test',
+  PRESCRIPTION: 'Prescription',
+  MEDICATION: 'Medicine',
+  STOCK_BATCH: 'Stock batch',
+  INVOICE: 'Invoice',
+  SERVICE: 'Service',
+  USER: 'User',
+  INSTITUTION: 'Institution',
+  AUDIT_LOG: 'Audit log',
+}
+
+export const OUTCOME = {
+  SUCCESS: { label: 'Success', cls: 'bg-green-100 text-green-700' },
+  DENIED: { label: 'Denied', cls: 'bg-red-100 text-red-700' },
+  FAILED: { label: 'Failed', cls: 'bg-amber-100 text-amber-700' },
+}

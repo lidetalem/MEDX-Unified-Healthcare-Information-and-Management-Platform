@@ -8,6 +8,7 @@ import com.mednexus.security.CurrentUser;
 import com.mednexus.security.JwtService;
 import com.mednexus.user.AppUser;
 import com.mednexus.user.UserRepository;
+import com.mednexus.audit.AuditService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -22,27 +23,36 @@ public class AuthService {
     private final InstitutionRepository institutionRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final AuditService auditService;
 
-    @Transactional(readOnly = true)
+        @Transactional(readOnly = true)
     public AuthDto.LoginResponse login(AuthDto.LoginRequest req) {
-        AppUser u = userRepository.findByUsername(req.username().trim())
-                .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Invalid username or password"));
+        String username = req.username().trim();
+        AppUser u = userRepository.findByUsername(username).orElse(null);
 
-        if (!passwordEncoder.matches(req.password(), u.getPassword())) {
+        if (u == null || !passwordEncoder.matches(req.password(), u.getPassword())) {
+            auditService.loginFailed(username, u, "Invalid username or password");
             throw new ApiException(HttpStatus.UNAUTHORIZED, "Invalid username or password");
         }
         if (!u.isActive()) {
+            auditService.loginFailed(username, u, "Account disabled");
             throw new ApiException(HttpStatus.FORBIDDEN, "Your account is disabled");
         }
 
         Institution inst = null;
         if (u.getInstitutionId() != null) {
-            inst = institutionRepository.findById(u.getInstitutionId())
-                    .orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "Institution not found"));
+            inst = institutionRepository.findById(u.getInstitutionId()).orElse(null);
+            if (inst == null) {
+                auditService.loginFailed(username, u, "Institution not found");
+                throw new ApiException(HttpStatus.FORBIDDEN, "Institution not found");
+            }
             if (!inst.isActive()) {
+                auditService.loginFailed(username, u, "Institution deactivated");
                 throw new ApiException(HttpStatus.FORBIDDEN, "Your institution is deactivated");
             }
         }
+
+        auditService.loginSuccess(u);
         return new AuthDto.LoginResponse(jwtService.generateToken(u), toInfo(u, inst));
     }
 

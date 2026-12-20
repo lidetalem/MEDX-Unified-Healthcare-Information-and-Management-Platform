@@ -15,6 +15,10 @@ import { dateOf, timeOf } from '../../utils/dates'
 import { btnPrimary, btnGhost } from '../../utils/styles'
 import { FLAG, formatResult } from '../../utils/lab'
 import { RX_STATUS } from '../../utils/pharmacy'
+import { BILLING_VIEW_ROLES } from '../../utils/roles'
+import { INVOICE_STATUS, money } from '../../utils/billing'
+import { ACTION_LABELS } from '../../utils/audit'
+import { ROLE_LABELS } from '../../utils/roles'
 
 function Field({ label, value }) {
   return (
@@ -33,6 +37,8 @@ export default function PatientDetail() {
   const [appointments, setAppointments] = useState([])
   const [encounters, setEncounters] = useState([])
   const [labs, setLabs] = useState([])
+  const [access, setAccess] = useState([])
+  const [invoices, setInvoices] = useState([])
   const [prescriptions, setPrescriptions] = useState([])
 
   const canSeeAppointments = APPOINTMENT_VIEW_ROLES.includes(user.role)
@@ -56,6 +62,11 @@ export default function PatientDetail() {
         .then(({ data }) => setLabs(data.content))
         .catch(() => {})
     }
+        if (user.role === 'INSTITUTION_ADMIN') {
+      api.get('/audit/logs', { params: { patientId: id, size: 8 } })
+        .then(({ data }) => setAccess(data.content))
+        .catch(() => {})
+    }
     if (PHARMACY_VIEW_ROLES.includes(user.role)) {
       api.get('/prescriptions', { params: { patientId: id, size: 5 } })
         .then(({ data }) => setPrescriptions(data.content))
@@ -65,6 +76,11 @@ export default function PatientDetail() {
     if (canSeeClinical) {
       api.get('/encounters', { params: { patientId: id, size: 5 } })
         .then(({ data }) => setEncounters(data.content))
+        .catch(() => {})
+    }
+        if (BILLING_VIEW_ROLES.includes(user.role)) {
+      api.get('/billing/invoices', { params: { patientId: id, size: 5 } })
+        .then(({ data }) => setInvoices(data.content))
         .catch(() => {})
     }
   }, [id])
@@ -102,6 +118,62 @@ export default function PatientDetail() {
                 <Stethoscope size={16} /> Start consultation
               </button>
             )}
+        {BILLING_VIEW_ROLES.includes(user.role) && (
+        <div className="rounded-2xl bg-white p-6 shadow-sm">
+          <h2 className="text-sm font-semibold text-slate-800">Recent invoices</h2>
+          {invoices.length === 0 ? (
+            <p className="mt-3 text-sm text-slate-500">No invoices yet.</p>
+          ) : (
+            <ul className="mt-3 divide-y divide-slate-100 text-sm">
+              {invoices.map((i) => (
+                <li key={i.id}>
+                  <Link to={`/billing/invoices/${i.id}`}
+                    className="flex flex-wrap items-center justify-between gap-2 py-2 hover:opacity-80">
+                    <span className="text-slate-800">
+                      <span className="font-mono text-xs">{i.invoiceNo}</span>
+                      <span className="ml-2 text-xs text-slate-500">{dateOf(i.createdAt)}</span>
+                    </span>
+                    <span className="flex items-center gap-2">
+                      <span className="font-medium">{money(i.total)}</span>
+                      <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${INVOICE_STATUS[i.status].cls}`}>
+                        {INVOICE_STATUS[i.status].label}
+                      </span>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+            {user.role === 'INSTITUTION_ADMIN' && (
+        <div className="rounded-2xl bg-white p-6 shadow-sm">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-semibold text-slate-800">Access history</h2>
+            <Link to={`/audit?patientId=${p.id}`} className="text-xs text-blue-700 hover:underline">
+              Full history
+            </Link>
+          </div>
+          {access.length === 0 ? (
+            <p className="mt-3 text-sm text-slate-500">No recorded access yet.</p>
+          ) : (
+            <ul className="mt-3 divide-y divide-slate-100 text-sm">
+              {access.map((a) => (
+                <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                  <span className="text-slate-800">
+                    {a.userFullName || a.username}
+                    <span className="ml-2 text-xs text-slate-500">{ROLE_LABELS[a.role] || a.role}</span>
+                  </span>
+                  <span className="text-slate-600">
+                    {ACTION_LABELS[a.action] || a.action}
+                    <span className="ml-2 text-xs text-slate-500">{dateOf(a.createdAt)} {timeOf(a.createdAt)}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
             {APPOINTMENT_MANAGE_ROLES.includes(user.role) && p.active && (
               <Link to={`/appointments?bookFor=${p.id}`} className={btnGhost}>
                 <CalendarPlus size={16} /> Book appointment
