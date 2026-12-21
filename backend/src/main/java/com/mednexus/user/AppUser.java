@@ -31,6 +31,14 @@ public class AppUser extends BaseEntity {
     @Column(nullable = false, length = 30)
     private Role role;
 
+    /** Set only for PATIENT accounts: the global identity this portal account belongs to. */
+    @Column(name = "global_patient_id")
+    private Long globalPatientId;
+
+    /** Optional: the department of a doctor or other staff member. */
+    @Column(name = "department_id")
+    private Long departmentId;
+
     @Column(name = "is_active", nullable = false)
     private boolean active = true;
 }

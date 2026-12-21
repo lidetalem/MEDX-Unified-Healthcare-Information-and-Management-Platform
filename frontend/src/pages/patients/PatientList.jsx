@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
-import { ChevronLeft, ChevronRight, Eye, Pencil, Plus, Power, Search } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Eye, Globe2, Pencil, Plus, Power, Search } from 'lucide-react'
+import NetworkSearchModal from '../../components/NetworkSearchModal'
 import api from '../../api/axiosClient'
 import { useAuth } from '../../context/AuthContext'
 import { getErrorMessage } from '../../utils/errors'
@@ -23,6 +24,7 @@ export default function PatientList() {
   const [page, setPage] = useState(0)
   const [data, setData] = useState({ content: [], totalElements: 0, totalPages: 0 })
   const [loading, setLoading] = useState(true)
+  const [networkOpen, setNetworkOpen] = useState(false)
 
   // Wait 300 ms after typing before searching
   useEffect(() => {
@@ -62,7 +64,10 @@ export default function PatientList() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold text-slate-800">Patients</h1>
         {canCreate && (
-          <Link to="/patients/new" className={btnPrimary}><Plus size={16} /> Register patient</Link>
+          <div className="flex flex-wrap gap-2">
+            <button onClick={() => setNetworkOpen(true)} className={btnGhost}><Globe2 size={16} /> Find in network</button>
+            <Link to="/patients/new" className={btnPrimary}><Plus size={16} /> Register patient</Link>
+          </div>
         )}
       </div>
 
@@ -152,6 +157,7 @@ export default function PatientList() {
           </button>
         </div>
       </div>
+      <NetworkSearchModal open={networkOpen} onClose={() => setNetworkOpen(false)} />
     </div>
   )
 }

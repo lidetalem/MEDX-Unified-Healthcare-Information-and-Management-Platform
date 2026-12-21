@@ -2,12 +2,16 @@ import { useEffect, useState } from 'react'
 import toast from 'react-hot-toast'
 import api from '../../api/axiosClient'
 import Modal from '../../components/Modal'
+import Attachments from '../../components/Attachments'
+import { useAuth } from '../../context/AuthContext'
 import { getErrorMessage } from '../../utils/errors'
 import { FLAG, formatResult } from '../../utils/lab'
 import { dateOf, timeOf } from '../../utils/dates'
 import { inputClass, labelClass, btnPrimary, btnGhost } from '../../utils/styles'
 
 export default function LabResultModal({ order, mode, onClose, onSaved }) {
+  const { user } = useAuth()
+  const isTech = user.role === 'LAB_TECHNICIAN'
   const [value, setValue] = useState('')
   const [flag, setFlag] = useState('')
   const [comments, setComments] = useState('')
@@ -63,6 +67,10 @@ export default function LabResultModal({ order, mode, onClose, onSaved }) {
               <p className="mt-1 whitespace-pre-wrap text-slate-800">{r.comments}</p>
             </div>
           )}
+          <div>
+            <p className="text-xs uppercase tracking-wide text-slate-500">Supporting reports</p>
+            <div className="mt-1"><Attachments ownerType="LAB_ORDER" ownerId={order.id} canUpload={isTech} canDelete={isTech} /></div>
+          </div>
           <p className="text-xs text-slate-500">
             Entered by {r.technicianName} on {dateOf(r.resultedAt)} {timeOf(r.resultedAt)}
           </p>
@@ -111,6 +119,11 @@ export default function LabResultModal({ order, mode, onClose, onSaved }) {
             <label className={labelClass}>Comments</label>
             <textarea value={comments} onChange={(e) => setComments(e.target.value)}
               rows={3} maxLength={500} className={inputClass} />
+          </div>
+
+          <div>
+            <label className={labelClass}>Supporting report (optional)</label>
+            <Attachments ownerType="LAB_ORDER" ownerId={order.id} canUpload canDelete />
           </div>
 
           <p className="text-xs text-slate-500">Results cannot be changed after saving.</p>

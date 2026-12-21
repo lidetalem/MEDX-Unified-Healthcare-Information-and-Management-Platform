@@ -10,6 +10,9 @@ import { dateOf, timeOf } from '../../utils/dates'
 import { inputClass, labelClass, btnPrimary } from '../../utils/styles'
 import LabOrderPanel from '../../components/LabOrderPanel'
 import PrescriptionPanel from '../../components/PrescriptionPanel'
+import RadiologyOrderPanel from '../../components/RadiologyOrderPanel'
+import ReferralPanel from '../../components/ReferralPanel'
+import ClinicalSupportPanel from '../../components/ClinicalSupportPanel'
 
 const EMPTY_VITALS = {
   temperature: '', pulse: '', bpSystolic: '', bpDiastolic: '',
@@ -213,7 +216,12 @@ export default function EncounterDetail() {
         )}
       </div>
       <LabOrderPanel encounterId={e.id} canOrder={canEditNotes} />
+      <RadiologyOrderPanel encounterId={e.id} canOrder={canEditNotes} />
       <PrescriptionPanel encounterId={e.id} canPrescribe={canEditNotes} />
+      {user.role === 'DOCTOR' && isAssignedDoctor && <ClinicalSupportPanel encounterId={e.id} />}
+      {user.role === 'DOCTOR' && isAssignedDoctor && (
+        <ReferralPanel encounterId={e.id} patientId={e.patientId} canRefer />
+      )}
 
       {/* Clinical notes */}
       <div className="rounded-2xl bg-white p-6 shadow-sm">

@@ -2,6 +2,8 @@ package com.mednexus.user;
 
 import com.mednexus.common.ApiException;
 import com.mednexus.common.ResourceNotFoundException;
+import com.mednexus.department.Department;
+import com.mednexus.department.DepartmentRepository;
 import com.mednexus.institution.Institution;
 import com.mednexus.institution.InstitutionRepository;
 import com.mednexus.security.AuthPrincipal;
@@ -23,10 +25,11 @@ public class UserService {
     /** Roles an Institution Admin may create and manage. */
     private static final Set<Role> STAFF_ROLES = EnumSet.of(
             Role.DOCTOR, Role.NURSE, Role.RECEPTIONIST,
-            Role.LAB_TECHNICIAN, Role.PHARMACIST, Role.CASHIER);
+            Role.LAB_TECHNICIAN, Role.RADIOLOGY_TECHNICIAN, Role.RADIOLOGIST, Role.PHARMACIST, Role.CASHIER);
 
     private final UserRepository userRepository;
     private final InstitutionRepository institutionRepository;
+    private final DepartmentRepository departmentRepository;
     private final PasswordEncoder passwordEncoder;
 
     @Transactional(readOnly = true)
@@ -72,6 +75,7 @@ public class UserService {
         u.setPassword(passwordEncoder.encode(req.password()));
         u.setFullName(req.fullName().trim());
         u.setRole(req.role());
+        u.setDepartmentId(resolveDepartment(institutionId, req.departmentId()));
         u.setActive(true);
         return toResponses(List.of(userRepository.save(u))).get(0);
     }
@@ -84,6 +88,7 @@ public class UserService {
         u.setEmail(blankToNull(req.email()));
         u.setFullName(req.fullName().trim());
         u.setRole(req.role());
+        u.setDepartmentId(resolveDepartment(u.getInstitutionId(), req.departmentId()));
         return toResponses(List.of(userRepository.save(u))).get(0);
     }
 
@@ -131,12 +136,24 @@ public class UserService {
         }
     }
 
+    private Long resolveDepartment(Long institutionId, Long departmentId) {
+        if (departmentId == null || institutionId == null) return null;
+        return departmentRepository.findByIdAndInstitutionId(departmentId, institutionId)
+                .map(Department::getId)
+                .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "Department not found"));
+    }
+
     private List<UserDto.Response> toResponses(List<AppUser> users) {
         Set<Long> ids = users.stream().map(AppUser::getInstitutionId)
                 .filter(Objects::nonNull).collect(Collectors.toSet());
         Map<Long, String> names = institutionRepository.findAllById(ids).stream()
                 .collect(Collectors.toMap(Institution::getId, Institution::getName));
-        return users.stream().map(u -> UserDto.Response.from(u, names.get(u.getInstitutionId()))).toList();
+        Set<Long> deptIds = users.stream().map(AppUser::getDepartmentId)
+                .filter(Objects::nonNull).collect(Collectors.toSet());
+        Map<Long, String> depts = departmentRepository.findAllById(deptIds).stream()
+                .collect(Collectors.toMap(Department::getId, Department::getName));
+        return users.stream().map(u -> UserDto.Response.from(u, names.get(u.getInstitutionId()),
+                depts.get(u.getDepartmentId()))).toList();
     }
 
     private String blankToNull(String s) {

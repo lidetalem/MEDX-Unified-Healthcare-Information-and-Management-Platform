@@ -28,6 +28,13 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://database:5432/${POSTGRES_DB}
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+      STORAGE_DIR: /data/uploads
+      # Optional AI summaries in the consultation screen (Ollama running on the host):
+      # OLLAMA_URL: http://host.docker.internal:11434
+      # OLLAMA_MODEL: llama3.1
+
+    volumes:
+      - uploads_data:/data/uploads
 
     ports:
       - "8080:8080"
@@ -49,3 +56,4 @@ services:
 
 volumes:
   postgres_data:
+  uploads_data:

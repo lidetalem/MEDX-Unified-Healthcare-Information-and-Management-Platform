@@ -43,7 +43,8 @@ public class SecurityConfig {
                 .accessDeniedHandler((req, res, ex) -> writeJson(res, 403, "Access denied")))
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                .requestMatchers("/api/v1/health", "/api/v1/auth/login",
+                .requestMatchers("/api/v1/health", "/api/v1/auth/login", "/api/v1/auth/activate",
+                                 "/api/v1/public/**",
                                  "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**",
                                  "/actuator/health").permitAll()
                 .anyRequest().authenticated())

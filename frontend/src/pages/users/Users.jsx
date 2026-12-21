@@ -15,11 +15,12 @@ export default function Users() {
 
   const emptyForm = {
     username: '', fullName: '', email: '', password: '',
-    role: assignableRoles[0], institutionId: '',
+    role: assignableRoles[0], institutionId: '', departmentId: '',
   }
 
   const [users, setUsers] = useState([])
   const [institutions, setInstitutions] = useState([])
+  const [departments, setDepartments] = useState([])
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
   const [filterInstitution, setFilterInstitution] = useState('')
@@ -44,6 +45,11 @@ export default function Users() {
   useEffect(() => { load() }, [filterInstitution])
 
   useEffect(() => {
+    if (isSuper) return
+    api.get('/departments').then((res) => setDepartments(res.data)).catch(() => {})
+  }, [isSuper])
+
+  useEffect(() => {
     if (!isSuper) return
     api.get('/institutions').then((res) => setInstitutions(res.data)).catch(() => {})
   }, [isSuper])
@@ -55,7 +61,7 @@ export default function Users() {
 
   const openCreate = () => { setForm(emptyForm); setModal({ open: true, editing: null }) }
   const openEdit = (u) => {
-    setForm({ ...emptyForm, fullName: u.fullName, email: u.email || '', role: u.role, username: u.username })
+    setForm({ ...emptyForm, fullName: u.fullName, email: u.email || '', role: u.role, username: u.username, departmentId: u.departmentId ? String(u.departmentId) : '' })
     setModal({ open: true, editing: u })
   }
   const close = () => setModal({ open: false, editing: null })
@@ -68,6 +74,7 @@ export default function Users() {
       if (modal.editing) {
         await api.put(`/users/${modal.editing.id}`, {
           fullName: form.fullName, email: form.email, role: form.role,
+          departmentId: form.departmentId ? Number(form.departmentId) : null,
         })
         toast.success('User updated')
       } else {
@@ -79,6 +86,7 @@ export default function Users() {
         await api.post('/users', {
           ...form,
           institutionId: isSuper ? Number(form.institutionId) : null,
+          departmentId: form.departmentId ? Number(form.departmentId) : null,
         })
         toast.success('User created')
       }
@@ -148,15 +156,16 @@ export default function Users() {
               <th className="px-4 py-3">Full name</th>
               <th className="px-4 py-3">Username</th>
               <th className="px-4 py-3">Role</th>
+              {!isSuper && <th className="px-4 py-3">Department</th>}
               {isSuper && <th className="px-4 py-3">Institution</th>}
               <th className="px-4 py-3">Status</th>
               <th className="px-4 py-3 text-right">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
-            {loading && <tr><td colSpan="6" className="px-4 py-6 text-center text-slate-500">Loading...</td></tr>}
+            {loading && <tr><td colSpan="7" className="px-4 py-6 text-center text-slate-500">Loading...</td></tr>}
             {!loading && filtered.length === 0 && (
-              <tr><td colSpan="6" className="px-4 py-6 text-center text-slate-500">No users found</td></tr>
+              <tr><td colSpan="7" className="px-4 py-6 text-center text-slate-500">No users found</td></tr>
             )}
             {filtered.map((u) => {
               const manageable = isSuper ? u.role === 'INSTITUTION_ADMIN' : STAFF_ROLES.includes(u.role)
@@ -165,6 +174,7 @@ export default function Users() {
                   <td className="px-4 py-3 font-medium text-slate-800">{u.fullName}</td>
                   <td className="px-4 py-3">{u.username}</td>
                   <td className="px-4 py-3">{ROLE_LABELS[u.role] || u.role}</td>
+                  {!isSuper && <td className="px-4 py-3">{u.departmentName || '-'}</td>}
                   {isSuper && <td className="px-4 py-3">{u.institutionName || '-'}</td>}
                   <td className="px-4 py-3">
                     <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${
@@ -229,6 +239,15 @@ export default function Users() {
               </select>
             </div>
           </div>
+          {!isSuper && (
+            <div>
+              <label className={labelClass}>Department</label>
+              <select name="departmentId" value={form.departmentId} onChange={handleChange} className={inputClass}>
+                <option value="">None</option>
+                {departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+              </select>
+            </div>
+          )}
           {!modal.editing && (
             <div>
               <label className={labelClass}>Temporary password * (min 8 characters)</label>

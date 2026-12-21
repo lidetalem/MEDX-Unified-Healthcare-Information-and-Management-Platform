@@ -1,28 +1,36 @@
 package com.mednexus.billing;
 
+import com.mednexus.audit.AuditService;
+import com.mednexus.clinical.BillingStatus;
 import com.mednexus.clinical.Encounter;
 import com.mednexus.clinical.EncounterRepository;
+import com.mednexus.clinical.EncounterStatus;
 import com.mednexus.common.ApiException;
 import com.mednexus.common.PageResponse;
 import com.mednexus.common.ResourceNotFoundException;
+import com.mednexus.institution.Institution;
+import com.mednexus.institution.InstitutionRepository;
 import com.mednexus.laboratory.LabOrder;
 import com.mednexus.laboratory.LabOrderRepository;
 import com.mednexus.laboratory.LabOrderStatus;
+import com.mednexus.notification.NotificationService;
 import com.mednexus.patient.Patient;
 import com.mednexus.patient.PatientRepository;
 import com.mednexus.pharmacy.Prescription;
 import com.mednexus.pharmacy.PrescriptionItem;
 import com.mednexus.pharmacy.PrescriptionItemRepository;
 import com.mednexus.pharmacy.PrescriptionRepository;
+import com.mednexus.pharmacy.PrescriptionStatus;
+import com.mednexus.radiology.RadiologyOrder;
+import com.mednexus.radiology.RadiologyOrderRepository;
+import com.mednexus.radiology.RadiologyStatus;
 import com.mednexus.security.AuthPrincipal;
 import com.mednexus.security.CurrentUser;
 import com.mednexus.user.AppUser;
-import com.mednexus.user.Role;
 import com.mednexus.user.UserRepository;
 import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
@@ -31,8 +39,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.*;
@@ -44,442 +50,298 @@ import java.util.stream.Collectors;
 public class BillingService {
 
     private static final ZoneId CLINIC_ZONE = ZoneId.of("Africa/Addis_Ababa");
-    private static final List<InvoiceStatus> UNPAID_STATUSES =
-            List.of(InvoiceStatus.UNPAID, InvoiceStatus.PARTIALLY_PAID);
 
-    private final ServiceItemRepository serviceRepository;
     private final InvoiceRepository invoiceRepository;
     private final InvoiceItemRepository itemRepository;
     private final PaymentRepository paymentRepository;
     private final EncounterRepository encounterRepository;
     private final PatientRepository patientRepository;
-    private final UserRepository userRepository;
+    private final InstitutionRepository institutionRepository;
     private final LabOrderRepository labOrderRepository;
+    private final RadiologyOrderRepository radiologyOrderRepository;
     private final PrescriptionRepository prescriptionRepository;
     private final PrescriptionItemRepository prescriptionItemRepository;
-
-    // ================================================================ service catalog
-
-    @Transactional(readOnly = true)
-    public List<BillingDto.ServiceResponse> listServices(boolean includeInactive) {
-        AuthPrincipal user = CurrentUser.get();
-        Long iid = tenantId(user);
-        boolean all = includeInactive && user.role() == Role.INSTITUTION_ADMIN;
-        List<ServiceItem> list = all
-                ? serviceRepository.findByInstitutionIdOrderByNameAsc(iid)
-                : serviceRepository.findByInstitutionIdAndActiveTrueOrderByNameAsc(iid);
-        return list.stream().map(BillingDto.ServiceResponse::from).toList();
-    }
-
-    @Transactional
-    public BillingDto.ServiceResponse createService(BillingDto.ServiceRequest req) {
-        Long iid = tenantId(CurrentUser.get());
-        String name = req.name().trim();
-        if (serviceRepository.existsByInstitutionIdAndNameIgnoreCase(iid, name)) {
-            throw new ApiException(HttpStatus.CONFLICT, "A service with this name already exists");
-        }
-        ServiceItem s = new ServiceItem();
-        s.setInstitutionId(iid);
-        s.setName(name);
-        s.setPrice(money(req.price()));
-        s.setAutoAdd(req.autoAdd());
-        return BillingDto.ServiceResponse.from(serviceRepository.save(s));
-    }
-
-    @Transactional
-    public BillingDto.ServiceResponse updateService(Long id, BillingDto.ServiceRequest req) {
-        Long iid = tenantId(CurrentUser.get());
-        ServiceItem s = findService(id, iid);
-        String name = req.name().trim();
-        if (serviceRepository.existsByInstitutionIdAndNameIgnoreCaseAndIdNot(iid, name, id)) {
-            throw new ApiException(HttpStatus.CONFLICT, "A service with this name already exists");
-        }
-        s.setName(name);
-        s.setPrice(money(req.price()));
-        s.setAutoAdd(req.autoAdd());
-        return BillingDto.ServiceResponse.from(serviceRepository.save(s));
-    }
-
-    @Transactional
-    public BillingDto.ServiceResponse setServiceActive(Long id, boolean active) {
-        ServiceItem s = findService(id, tenantId(CurrentUser.get()));
-        s.setActive(active);
-        return BillingDto.ServiceResponse.from(serviceRepository.save(s));
-    }
+    private final UserRepository userRepository;
+    private final NotificationService notificationService;
+    private final AuditService auditService;
 
     // ================================================================ queries
 
+    /** Finished consultations that do not have an invoice yet. */
     @Transactional(readOnly = true)
-    public List<BillingDto.ToBill> toBill() {
+    public List<BillingDto.UnbilledResponse> unbilled() {
         Long iid = tenantId(CurrentUser.get());
-        List<Encounter> encounters = invoiceRepository.findEncountersToBill(iid, PageRequest.of(0, 50));
-        if (encounters.isEmpty()) return List.of();
-
+        Specification<Encounter> spec = (root, query, cb) -> cb.and(
+                cb.equal(root.get("institutionId"), iid),
+                cb.equal(root.get("status"), EncounterStatus.COMPLETED),
+                cb.equal(root.get("billingStatus"), BillingStatus.UNBILLED));
+        List<Encounter> list = encounterRepository.findAll(spec, Sort.by(Sort.Direction.ASC, "completedAt"));
         Map<Long, Patient> patients = patientRepository
-                .findAllById(encounters.stream().map(Encounter::getPatientId).collect(Collectors.toSet())).stream()
+                .findAllById(list.stream().map(Encounter::getPatientId).collect(Collectors.toSet())).stream()
                 .collect(Collectors.toMap(Patient::getId, Function.identity()));
-        Map<Long, AppUser> doctors = userRepository
-                .findAllById(encounters.stream().map(Encounter::getDoctorId).collect(Collectors.toSet())).stream()
-                .collect(Collectors.toMap(AppUser::getId, Function.identity()));
-
-        return encounters.stream().map(e -> {
+        Map<Long, String> doctors = userRepository
+                .findAllById(list.stream().map(Encounter::getDoctorId).collect(Collectors.toSet())).stream()
+                .collect(Collectors.toMap(AppUser::getId, AppUser::getFullName));
+        return list.stream().map(e -> {
             Patient pt = patients.get(e.getPatientId());
-            AppUser doctor = doctors.get(e.getDoctorId());
-            return new BillingDto.ToBill(e.getId(), e.getPatientId(),
+            return new BillingDto.UnbilledResponse(e.getId(), e.getPatientId(),
                     pt == null ? null : pt.getFirstName() + " " + pt.getLastName(),
-                    pt == null ? null : pt.getMrn(),
-                    doctor == null ? null : doctor.getFullName(), e.getVisitDate(), e.getStatus());
+                    pt == null ? null : pt.getMrn(), doctors.get(e.getDoctorId()), e.getCompletedAt());
         }).toList();
     }
 
     @Transactional(readOnly = true)
-    public PageResponse<BillingDto.InvoiceSummary> list(String search, Long patientId, InvoiceStatus status,
-                                                        boolean unpaid, int page, int size) {
+    public PageResponse<BillingDto.InvoiceResponse> list(InvoiceStatus status, Long patientId, Long encounterId,
+                                                         int page, int size) {
         Long iid = tenantId(CurrentUser.get());
-
-        String pattern = (search == null || search.isBlank()) ? null : "%" + search.trim().toLowerCase() + "%";
-        List<Long> matchingPatients = pattern == null ? List.of()
-                : patientRepository.search(iid, pattern, true, PageRequest.of(0, 50)).getContent().stream()
-                    .map(Patient::getId).toList();
-
         Specification<Invoice> spec = (root, query, cb) -> {
             List<Predicate> ps = new ArrayList<>();
             ps.add(cb.equal(root.get("institutionId"), iid));
-            if (patientId != null) ps.add(cb.equal(root.get("patientId"), patientId));
             if (status != null) ps.add(cb.equal(root.get("status"), status));
-            if (unpaid) ps.add(root.get("status").in(UNPAID_STATUSES));
-            if (pattern != null) {
-                ps.add(cb.or(
-                        cb.like(cb.lower(root.<String>get("invoiceNo")), pattern),
-                        matchingPatients.isEmpty() ? cb.disjunction() : root.get("patientId").in(matchingPatients)));
-            }
+            if (patientId != null) ps.add(cb.equal(root.get("patientId"), patientId));
+            if (encounterId != null) ps.add(cb.equal(root.get("encounterId"), encounterId));
             return cb.and(ps.toArray(new Predicate[0]));
         };
-
-        Sort sort = Sort.by(Sort.Direction.DESC, "createdAt").and(Sort.by(Sort.Direction.DESC, "id"));
-        Page<Invoice> result = invoiceRepository.findAll(spec, PageRequest.of(page, size, sort));
-        return new PageResponse<>(toSummaries(result.getContent()), result.getNumber(), result.getSize(),
+        var result = invoiceRepository.findAll(spec, PageRequest.of(page, size,
+                Sort.by(Sort.Direction.DESC, "createdAt").and(Sort.by(Sort.Direction.DESC, "id"))));
+        return new PageResponse<>(toResponses(result.getContent(), false), result.getNumber(), result.getSize(),
                 result.getTotalElements(), result.getTotalPages());
     }
 
     @Transactional(readOnly = true)
     public BillingDto.InvoiceResponse get(Long id) {
-        Long iid = tenantId(CurrentUser.get());
-        return toDetail(invoiceRepository.findByIdAndInstitutionId(id, iid)
-                .orElseThrow(() -> new ResourceNotFoundException("Invoice", id)));
+        return toResponses(List.of(find(id, tenantId(CurrentUser.get()))), true).get(0);
     }
 
     @Transactional(readOnly = true)
-    public BillingDto.Summary summary(LocalDate date) {
+    public BillingDto.ReceiptResponse receipt(Long paymentId) {
         Long iid = tenantId(CurrentUser.get());
-        LocalDate day = date == null ? LocalDate.now(CLINIC_ZONE) : date;
-
-        Map<String, BigDecimal> byMethod = new LinkedHashMap<>();
-        for (PaymentMethod m : PaymentMethod.values()) byMethod.put(m.name(), BigDecimal.ZERO.setScale(2));
-        BigDecimal collected = BigDecimal.ZERO.setScale(2);
-        long count = 0;
-        for (Object[] row : paymentRepository.summarize(iid, day.atStartOfDay(), day.plusDays(1).atStartOfDay())) {
-            BigDecimal amount = money((BigDecimal) row[1]);
-            byMethod.put(((PaymentMethod) row[0]).name(), amount);
-            collected = collected.add(amount);
-            count += ((Number) row[2]).longValue();
-        }
-        BigDecimal outstanding = invoiceRepository.outstanding(iid, UNPAID_STATUSES);
-        return new BillingDto.Summary(day, collected, count, byMethod,
-                outstanding == null ? BigDecimal.ZERO.setScale(2) : money(outstanding));
+        Payment pay = paymentRepository.findByIdAndInstitutionId(paymentId, iid)
+                .orElseThrow(() -> new ResourceNotFoundException("Payment", paymentId));
+        BillingDto.InvoiceResponse inv = toResponses(List.of(find(pay.getInvoiceId(), iid)), true).get(0);
+        String institution = institutionRepository.findById(iid).map(Institution::getName).orElse("");
+        String receiver = userRepository.findById(pay.getReceivedBy()).map(AppUser::getFullName).orElse(null);
+        return new BillingDto.ReceiptResponse(pay.getReceiptNo(), pay.getPaidAt(), pay.getAmount(), pay.getMethod(),
+                pay.getReference(), receiver, institution, inv.invoiceNo(), inv.patientName(), inv.patientMrn(),
+                inv.total(), inv.paid(), inv.balance(), inv.items());
     }
 
-    // ================================================================ invoices: commands
+    // ================================================================ commands
 
+    /** Collects every chargeable service of a finished consultation into one invoice. */
     @Transactional
-    public BillingDto.InvoiceResponse createInvoice(BillingDto.CreateInvoiceRequest req) {
-        AuthPrincipal user = CurrentUser.get();
-        Long iid = tenantId(user);
-
-        Encounter enc = encounterRepository.findByIdAndInstitutionId(req.encounterId(), iid)
-                .orElseThrow(() -> new ResourceNotFoundException("Consultation", req.encounterId()));
-        if (invoiceRepository.existsByEncounterIdAndStatusNot(enc.getId(), InvoiceStatus.VOID)) {
-            throw new ApiException(HttpStatus.CONFLICT, "An invoice already exists for this consultation");
+    public BillingDto.InvoiceResponse generate(Long encounterId) {
+        AuthPrincipal p = CurrentUser.get();
+        Long iid = tenantId(p);
+        Encounter enc = encounterRepository.findByIdAndInstitutionId(encounterId, iid)
+                .orElseThrow(() -> new ResourceNotFoundException("Consultation", encounterId));
+        if (enc.getStatus() != EncounterStatus.COMPLETED) {
+            throw new ApiException(HttpStatus.CONFLICT, "The consultation must be completed before billing");
         }
-        patientRepository.findByIdAndInstitutionId(enc.getPatientId(), iid)
-                .orElseThrow(() -> new ResourceNotFoundException("Patient", enc.getPatientId()));
+        if (invoiceRepository.findFirstByEncounterIdAndStatusNot(enc.getId(), InvoiceStatus.VOID).isPresent()) {
+            throw new ApiException(HttpStatus.CONFLICT, "This consultation already has an invoice");
+        }
 
-        // Services: the auto-add ones plus any the cashier selected
-        Map<Long, ServiceItem> chosen = new LinkedHashMap<>();
-        serviceRepository.findByInstitutionIdAndActiveTrueAndAutoAddTrueOrderByNameAsc(iid)
-                .forEach(s -> chosen.put(s.getId(), s));
-        if (req.serviceIds() != null) {
-            for (Long sid : req.serviceIds()) {
-                ServiceItem s = serviceRepository.findByIdAndInstitutionId(sid, iid)
-                        .filter(ServiceItem::isActive)
-                        .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST,
-                                "A selected service is not available"));
-                chosen.putIfAbsent(s.getId(), s);
+        List<InvoiceItem> items = new ArrayList<>();
+        Institution inst = institutionRepository.findById(iid)
+                .orElseThrow(() -> new ResourceNotFoundException("Institution", iid));
+        if (inst.getConsultationFee() != null && inst.getConsultationFee().signum() > 0) {
+            items.add(item(iid, ItemCategory.CONSULTATION, "Consultation fee", 1, inst.getConsultationFee()));
+        }
+        for (LabOrder o : labOrderRepository.findByEncounterIdAndStatusNot(enc.getId(), LabOrderStatus.CANCELLED)) {
+            if (o.getPrice().signum() > 0) items.add(item(iid, ItemCategory.LAB, "Lab: " + o.getTestName(), 1, o.getPrice()));
+        }
+        for (RadiologyOrder o : radiologyOrderRepository.findByEncounterIdAndStatusNot(enc.getId(), RadiologyStatus.CANCELLED)) {
+            if (o.getPrice().signum() > 0) {
+                items.add(item(iid, ItemCategory.RADIOLOGY, "Imaging: " + o.getExamName() + " (" + o.getBodyPart() + ")", 1, o.getPrice()));
             }
+        }
+        List<Prescription> prescriptions = prescriptionRepository.findByEncounterId(enc.getId()).stream()
+                .filter(rx -> rx.getStatus() != PrescriptionStatus.CANCELLED).toList();
+        if (!prescriptions.isEmpty()) {
+            for (PrescriptionItem pi : prescriptionItemRepository.findByPrescriptionIdInOrderByIdAsc(
+                    prescriptions.stream().map(Prescription::getId).toList())) {
+                if (pi.getQuantityDispensed() > 0 && pi.getUnitPrice().signum() > 0) {
+                    items.add(item(iid, ItemCategory.PHARMACY, "Medicine: " + pi.getMedicationName(),
+                            pi.getQuantityDispensed(), pi.getUnitPrice()));
+                }
+            }
+        }
+        if (items.isEmpty()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST,
+                    "There are no priced services to bill. Set prices in the catalogs or add a charge manually");
         }
 
         Invoice inv = new Invoice();
         inv.setInstitutionId(iid);
-        inv.setInvoiceNo(String.format("INV-%06d", invoiceRepository.nextNumber(iid, "INV")));
         inv.setPatientId(enc.getPatientId());
         inv.setEncounterId(enc.getId());
         inv.setStatus(InvoiceStatus.UNPAID);
-        inv.setCreatedBy(user.userId());
+        inv.setCreatedBy(p.userId());
+        inv.setTotal(sum(items));
         try {
             inv = invoiceRepository.saveAndFlush(inv);
         } catch (DataIntegrityViolationException ex) {
-            throw new ApiException(HttpStatus.CONFLICT, "An invoice already exists for this consultation");
+            throw new ApiException(HttpStatus.CONFLICT, "This consultation already has an invoice");
         }
+        inv.setInvoiceNo(String.format("INV-%06d", inv.getId()));
+        invoiceRepository.save(inv);
+        for (InvoiceItem it : items) it.setInvoiceId(inv.getId());
+        itemRepository.saveAll(items);
 
-        for (ServiceItem s : chosen.values()) {
-            addLine(inv, iid, ItemType.SERVICE, null, s.getName(), 1, s.getPrice());
-        }
-        syncClinicalCharges(inv, iid);
-        refresh(inv);
-        return toDetail(inv);
+        enc.setBillingStatus(BillingStatus.BILLED);
+        encounterRepository.save(enc);
+        return toResponses(List.of(inv), true).get(0);
     }
 
-    /** Adds charges that appeared after the invoice was created (new lab results, newly dispensed medicines). */
     @Transactional
-    public BillingDto.InvoiceResponse sync(Long id) {
+    public BillingDto.InvoiceResponse addItem(Long invoiceId, BillingDto.AddItemRequest req) {
         Long iid = tenantId(CurrentUser.get());
-        Invoice inv = lockOpen(id, iid);
-        syncClinicalCharges(inv, iid);
-        refresh(inv);
-        return toDetail(inv);
+        Invoice inv = invoiceRepository.findForUpdate(invoiceId, iid)
+                .orElseThrow(() -> new ResourceNotFoundException("Invoice", invoiceId));
+        if (inv.getStatus() == InvoiceStatus.PAID || inv.getStatus() == InvoiceStatus.VOID) {
+            throw new ApiException(HttpStatus.CONFLICT, "Charges can no longer be added to this invoice");
+        }
+        itemRepository.save(item(iid, ItemCategory.OTHER, req.description().trim(), req.quantity(), req.unitPrice(), inv.getId()));
+        inv.setTotal(sum(itemRepository.findByInvoiceIdOrderByIdAsc(inv.getId())));
+        return toResponses(List.of(invoiceRepository.save(inv)), true).get(0);
     }
 
     @Transactional
-    public BillingDto.InvoiceResponse addService(Long id, BillingDto.AddItemRequest req) {
-        Long iid = tenantId(CurrentUser.get());
-        Invoice inv = lockOpen(id, iid);
-        ServiceItem s = serviceRepository.findByIdAndInstitutionId(req.serviceId(), iid)
-                .filter(ServiceItem::isActive)
-                .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "The selected service is not available"));
-        addLine(inv, iid, ItemType.SERVICE, null, s.getName(), req.quantity(), s.getPrice());
-        refresh(inv);
-        return toDetail(inv);
-    }
+    public BillingDto.InvoiceResponse pay(Long invoiceId, BillingDto.PaymentRequest req) {
+        AuthPrincipal p = CurrentUser.get();
+        Long iid = tenantId(p);
+        Invoice inv = invoiceRepository.findForUpdate(invoiceId, iid)
+                .orElseThrow(() -> new ResourceNotFoundException("Invoice", invoiceId));
+        if (inv.getStatus() == InvoiceStatus.VOID) throw new ApiException(HttpStatus.CONFLICT, "This invoice is void");
+        if (inv.getStatus() == InvoiceStatus.PAID) throw new ApiException(HttpStatus.CONFLICT, "This invoice is already paid");
 
-    @Transactional
-    public BillingDto.InvoiceResponse removeItem(Long id, Long itemId) {
-        Long iid = tenantId(CurrentUser.get());
-        Invoice inv = lockOpen(id, iid);
-        InvoiceItem item = itemRepository.findByIdAndInvoiceId(itemId, inv.getId())
-                .orElseThrow(() -> new ResourceNotFoundException("Invoice item", itemId));
-        if (item.getItemType() != ItemType.SERVICE) {
-            throw new ApiException(HttpStatus.BAD_REQUEST,
-                    "Laboratory and medicine charges come from the clinical record and cannot be removed");
+        BigDecimal balance = inv.getTotal().subtract(inv.getPaid());
+        if (req.amount().compareTo(balance) > 0) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "The amount is higher than the balance of " + balance.toPlainString());
         }
-        BigDecimal paid = nz(paymentRepository.sumByInvoiceId(inv.getId()));
-        BigDecimal newTotal = inv.getTotal().subtract(item.getLineTotal());
-        if (paid.compareTo(newTotal) > 0) {
-            throw new ApiException(HttpStatus.CONFLICT,
-                    "Payments already received exceed the new total. This line cannot be removed");
-        }
-        itemRepository.delete(item);
-        itemRepository.flush();
-        refresh(inv);
-        return toDetail(inv);
-    }
-
-    @Transactional
-    public BillingDto.InvoiceResponse pay(Long id, BillingDto.PaymentRequest req) {
-        AuthPrincipal user = CurrentUser.get();
-        Long iid = tenantId(user);
-        Invoice inv = lockOpen(id, iid);
-        refresh(inv);
-
-        BigDecimal amount = money(req.amount());
-        BigDecimal balance = inv.getTotal().subtract(inv.getAmountPaid());
-        if (balance.signum() <= 0) {
-            throw new ApiException(HttpStatus.CONFLICT, "This invoice has no outstanding balance");
-        }
-        if (amount.compareTo(balance) > 0) {
-            throw new ApiException(HttpStatus.BAD_REQUEST,
-                    "The amount exceeds the outstanding balance of " + balance.toPlainString());
-        }
-        String reference = blankToNull(req.reference());
-        if (req.method() != PaymentMethod.CASH && reference == null) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "A transaction reference is required for this method");
-        }
-
         Payment pay = new Payment();
         pay.setInstitutionId(iid);
         pay.setInvoiceId(inv.getId());
-        pay.setAmount(amount);
+        pay.setAmount(req.amount());
         pay.setMethod(req.method());
-        pay.setReference(reference);
-        pay.setReceiptNo(String.format("RCT-%06d", invoiceRepository.nextNumber(iid, "RCT")));
-        pay.setReceivedBy(user.userId());
+        pay.setReference(req.reference() == null || req.reference().isBlank() ? null : req.reference().trim());
+        pay.setReceivedBy(p.userId());
         pay.setPaidAt(LocalDateTime.now(CLINIC_ZONE).withNano(0));
-        try {
-            paymentRepository.saveAndFlush(pay);
-        } catch (DataIntegrityViolationException ex) {
-            throw new ApiException(HttpStatus.CONFLICT, "The payment could not be recorded. Please try again");
+        pay = paymentRepository.saveAndFlush(pay);
+        pay.setReceiptNo(String.format("RCP-%06d", pay.getId()));
+        paymentRepository.save(pay);
+
+        inv.setPaid(inv.getPaid().add(req.amount()));
+        boolean full = inv.getPaid().compareTo(inv.getTotal()) >= 0;
+        inv.setStatus(full ? InvoiceStatus.PAID : InvoiceStatus.PARTIALLY_PAID);
+        invoiceRepository.save(inv);
+
+        if (full && inv.getEncounterId() != null) {
+            encounterRepository.findByIdAndInstitutionId(inv.getEncounterId(), iid).ifPresent(e -> {
+                e.setBillingStatus(BillingStatus.PAID);
+                encounterRepository.save(e);
+            });
         }
-        refresh(inv);
-        return toDetail(inv);
+        patientRepository.findById(inv.getPatientId()).ifPresent(pt ->
+                notificationService.notifyPatient(pt.getGlobalPatientId(), "BILLING", "Payment received",
+                        "We received your payment for invoice " + inv.getInvoiceNo() + ".", "/my/records"));
+        auditService.log(AuditService.PAYMENT, "Invoice", inv.getId(),
+                "Payment " + req.amount().toPlainString() + " (" + req.method() + ")");
+        return toResponses(List.of(inv), true).get(0);
     }
 
     @Transactional
-    public BillingDto.InvoiceResponse voidInvoice(Long id, String reason) {
+    public BillingDto.InvoiceResponse voidInvoice(Long invoiceId, String reason) {
         Long iid = tenantId(CurrentUser.get());
-        Invoice inv = lockOpen(id, iid);
-        if (nz(paymentRepository.sumByInvoiceId(inv.getId())).signum() > 0) {
-            throw new ApiException(HttpStatus.CONFLICT, "An invoice with payments cannot be voided");
+        Invoice inv = invoiceRepository.findForUpdate(invoiceId, iid)
+                .orElseThrow(() -> new ResourceNotFoundException("Invoice", invoiceId));
+        if (inv.getStatus() != InvoiceStatus.UNPAID) {
+            throw new ApiException(HttpStatus.CONFLICT, "Only invoices without payments can be voided");
         }
         inv.setStatus(InvoiceStatus.VOID);
-        inv.setVoidReason(reason.trim());
-        inv.setVoidedAt(LocalDateTime.now(CLINIC_ZONE).withNano(0));
+        inv.setVoidReason(reason == null || reason.isBlank() ? null : reason.trim());
         invoiceRepository.save(inv);
-        return toDetail(inv);
+        if (inv.getEncounterId() != null) {
+            encounterRepository.findByIdAndInstitutionId(inv.getEncounterId(), iid).ifPresent(e -> {
+                e.setBillingStatus(BillingStatus.UNBILLED);
+                encounterRepository.save(e);
+            });
+        }
+        auditService.log(AuditService.PAYMENT, "Invoice", inv.getId(), "Invoice voided");
+        return toResponses(List.of(inv), true).get(0);
     }
 
     // ================================================================ helpers
 
-    private Invoice lockOpen(Long id, Long iid) {
-        Invoice inv = invoiceRepository.findForUpdate(id, iid)
+    private InvoiceItem item(Long iid, ItemCategory cat, String desc, int qty, BigDecimal price) {
+        return item(iid, cat, desc, qty, price, null);
+    }
+
+    private InvoiceItem item(Long iid, ItemCategory cat, String desc, int qty, BigDecimal price, Long invoiceId) {
+        InvoiceItem it = new InvoiceItem();
+        it.setInstitutionId(iid);
+        it.setInvoiceId(invoiceId);
+        it.setCategory(cat);
+        it.setDescription(desc.length() > 200 ? desc.substring(0, 200) : desc);
+        it.setQuantity(qty);
+        it.setUnitPrice(price);
+        return it;
+    }
+
+    private BigDecimal sum(List<InvoiceItem> items) {
+        return items.stream().map(i -> i.getUnitPrice().multiply(BigDecimal.valueOf(i.getQuantity())))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    private Invoice find(Long id, Long iid) {
+        return invoiceRepository.findByIdAndInstitutionId(id, iid)
                 .orElseThrow(() -> new ResourceNotFoundException("Invoice", id));
-        if (inv.getStatus() == InvoiceStatus.VOID) {
-            throw new ApiException(HttpStatus.CONFLICT, "This invoice is void");
-        }
-        return inv;
     }
 
-    private ServiceItem findService(Long id, Long iid) {
-        return serviceRepository.findByIdAndInstitutionId(id, iid)
-                .orElseThrow(() -> new ResourceNotFoundException("Service", id));
-    }
-
-    private Long tenantId(AuthPrincipal user) {
-        if (user.institutionId() == null) {
+    private Long tenantId(AuthPrincipal p) {
+        if (p.institutionId() == null) {
             throw new ApiException(HttpStatus.FORBIDDEN, "This action requires an institution account");
         }
-        return user.institutionId();
+        return p.institutionId();
     }
 
-    private InvoiceItem addLine(Invoice inv, Long iid, ItemType type, Long sourceId, String description,
-                                int quantity, BigDecimal unitPrice) {
-        InvoiceItem item = new InvoiceItem();
-        item.setInstitutionId(iid);
-        item.setInvoiceId(inv.getId());
-        item.setItemType(type);
-        item.setSourceId(sourceId);
-        item.setDescription(description.length() > 200 ? description.substring(0, 200) : description);
-        item.setQuantity(quantity);
-        item.setUnitPrice(money(unitPrice));
-        item.setLineTotal(money(unitPrice.multiply(BigDecimal.valueOf(quantity))));
-        return itemRepository.save(item);
-    }
-
-    /**
-     * Bills what was actually delivered: completed lab tests and dispensed medicine quantities.
-     * Only the difference since the last sync is added, so nothing is billed twice.
-     */
-    private void syncClinicalCharges(Invoice inv, Long iid) {
-        Long encounterId = inv.getEncounterId();
-
-        Map<String, Integer> billed = new HashMap<>();
-        for (InvoiceItem i : itemRepository.findByInvoiceIdOrderByIdAsc(inv.getId())) {
-            if (i.getSourceId() != null) billed.merge(i.getItemType() + ":" + i.getSourceId(), i.getQuantity(), Integer::sum);
-        }
-
-        // Laboratory: completed orders, quantity 1
-        Specification<LabOrder> labSpec = (root, query, cb) -> cb.and(
-                cb.equal(root.get("institutionId"), iid),
-                cb.equal(root.get("encounterId"), encounterId),
-                cb.equal(root.get("status"), LabOrderStatus.COMPLETED));
-        for (LabOrder o : labOrderRepository.findAll(labSpec)) {
-            if (billed.getOrDefault(ItemType.LAB + ":" + o.getId(), 0) < 1) {
-                addLine(inv, iid, ItemType.LAB, o.getId(), o.getTestName(), 1, o.getPrice());
-            }
-        }
-
-        // Pharmacy: dispensed quantity minus what is already billed
-        Specification<Prescription> rxSpec = (root, query, cb) -> cb.and(
-                cb.equal(root.get("institutionId"), iid),
-                cb.equal(root.get("encounterId"), encounterId));
-        List<Long> rxIds = prescriptionRepository.findAll(rxSpec).stream().map(Prescription::getId).toList();
-        if (!rxIds.isEmpty()) {
-            for (PrescriptionItem it : prescriptionItemRepository.findByPrescriptionIdInOrderByIdAsc(rxIds)) {
-                int delta = it.getQuantityDispensed()
-                        - billed.getOrDefault(ItemType.MEDICATION + ":" + it.getId(), 0);
-                if (delta > 0) {
-                    addLine(inv, iid, ItemType.MEDICATION, it.getId(), it.getMedicationName(), delta, it.getUnitPrice());
-                }
-            }
-        }
-    }
-
-    /** Recalculates total, amount paid and status from the items and payments. */
-    private void refresh(Invoice inv) {
-        if (inv.getStatus() == InvoiceStatus.VOID) return;
-        List<InvoiceItem> items = itemRepository.findByInvoiceIdOrderByIdAsc(inv.getId());
-        BigDecimal total = items.stream().map(InvoiceItem::getLineTotal).reduce(BigDecimal.ZERO, BigDecimal::add);
-        BigDecimal paid = nz(paymentRepository.sumByInvoiceId(inv.getId()));
-        inv.setTotal(money(total));
-        inv.setAmountPaid(money(paid));
-        if (!items.isEmpty() && paid.compareTo(total) >= 0) inv.setStatus(InvoiceStatus.PAID);
-        else if (paid.signum() > 0) inv.setStatus(InvoiceStatus.PARTIALLY_PAID);
-        else inv.setStatus(InvoiceStatus.UNPAID);
-        invoiceRepository.save(inv);
-    }
-
-    private List<BillingDto.InvoiceSummary> toSummaries(List<Invoice> invoices) {
+    private List<BillingDto.InvoiceResponse> toResponses(List<Invoice> invoices, boolean details) {
         if (invoices.isEmpty()) return List.of();
+        List<Long> ids = invoices.stream().map(Invoice::getId).toList();
         Map<Long, Patient> patients = patientRepository
                 .findAllById(invoices.stream().map(Invoice::getPatientId).collect(Collectors.toSet())).stream()
                 .collect(Collectors.toMap(Patient::getId, Function.identity()));
+        Map<Long, List<InvoiceItem>> items = details
+                ? itemRepository.findByInvoiceIdIn(ids).stream().collect(Collectors.groupingBy(InvoiceItem::getInvoiceId))
+                : Map.of();
+        Map<Long, List<Payment>> payments = new HashMap<>();
+        Set<Long> userIds = invoices.stream().map(Invoice::getCreatedBy).collect(Collectors.toSet());
+        if (details) {
+            for (Long id : ids) {
+                List<Payment> list = paymentRepository.findByInvoiceIdOrderByIdAsc(id);
+                payments.put(id, list);
+                list.forEach(pm -> userIds.add(pm.getReceivedBy()));
+            }
+        }
+        Map<Long, String> users = userRepository.findAllById(userIds).stream()
+                .collect(Collectors.toMap(AppUser::getId, AppUser::getFullName));
+
         return invoices.stream().map(i -> {
             Patient pt = patients.get(i.getPatientId());
-            return new BillingDto.InvoiceSummary(i.getId(), i.getInvoiceNo(), i.getPatientId(),
+            List<BillingDto.ItemResponse> itemDtos = items.getOrDefault(i.getId(), List.of()).stream()
+                    .sorted(Comparator.comparing(InvoiceItem::getId))
+                    .map(it -> new BillingDto.ItemResponse(it.getId(), it.getCategory(), it.getDescription(),
+                            it.getQuantity(), it.getUnitPrice(),
+                            it.getUnitPrice().multiply(BigDecimal.valueOf(it.getQuantity())))).toList();
+            List<BillingDto.PaymentResponse> payDtos = payments.getOrDefault(i.getId(), List.of()).stream()
+                    .map(pm -> new BillingDto.PaymentResponse(pm.getId(), pm.getReceiptNo(), pm.getAmount(),
+                            pm.getMethod(), pm.getReference(), users.get(pm.getReceivedBy()), pm.getPaidAt())).toList();
+            return new BillingDto.InvoiceResponse(i.getId(), i.getInvoiceNo(), i.getPatientId(),
                     pt == null ? null : pt.getFirstName() + " " + pt.getLastName(),
-                    pt == null ? null : pt.getMrn(), i.getStatus(), i.getTotal(), i.getAmountPaid(),
-                    i.getTotal().subtract(i.getAmountPaid()), i.getCreatedAt());
+                    pt == null ? null : pt.getMrn(), i.getEncounterId(), i.getStatus(), i.getTotal(), i.getPaid(),
+                    i.getTotal().subtract(i.getPaid()), i.getVoidReason(), users.get(i.getCreatedBy()),
+                    i.getCreatedAt(), itemDtos, payDtos);
         }).toList();
-    }
-
-    private BillingDto.InvoiceResponse toDetail(Invoice inv) {
-        Patient pt = patientRepository.findById(inv.getPatientId()).orElse(null);
-        Encounter enc = encounterRepository.findById(inv.getEncounterId()).orElse(null);
-        List<InvoiceItem> items = itemRepository.findByInvoiceIdOrderByIdAsc(inv.getId());
-        List<Payment> payments = paymentRepository.findByInvoiceIdOrderByIdAsc(inv.getId());
-
-        Set<Long> userIds = new HashSet<>();
-        if (inv.getCreatedBy() != null) userIds.add(inv.getCreatedBy());
-        if (enc != null) userIds.add(enc.getDoctorId());
-        payments.forEach(pay -> { if (pay.getReceivedBy() != null) userIds.add(pay.getReceivedBy()); });
-        Map<Long, AppUser> users = userRepository.findAllById(userIds).stream()
-                .collect(Collectors.toMap(AppUser::getId, Function.identity()));
-
-        List<BillingDto.PaymentResponse> paymentResponses = payments.stream().map(pay -> new BillingDto.PaymentResponse(
-                pay.getId(), pay.getReceiptNo(), pay.getAmount(), pay.getMethod(), pay.getReference(), pay.getPaidAt(),
-                pay.getReceivedBy() != null && users.containsKey(pay.getReceivedBy())
-                        ? users.get(pay.getReceivedBy()).getFullName() : null)).toList();
-
-        return new BillingDto.InvoiceResponse(
-                inv.getId(), inv.getInvoiceNo(), inv.getPatientId(),
-                pt == null ? null : pt.getFirstName() + " " + pt.getLastName(),
-                pt == null ? null : pt.getMrn(), inv.getEncounterId(),
-                enc != null && users.containsKey(enc.getDoctorId()) ? users.get(enc.getDoctorId()).getFullName() : null,
-                enc == null ? null : enc.getVisitDate(), inv.getStatus(), inv.getTotal(), inv.getAmountPaid(),
-                inv.getTotal().subtract(inv.getAmountPaid()), inv.getCreatedAt(),
-                inv.getCreatedBy() != null && users.containsKey(inv.getCreatedBy())
-                        ? users.get(inv.getCreatedBy()).getFullName() : null,
-                inv.getVoidReason(), inv.getVoidedAt(),
-                items.stream().map(BillingDto.ItemResponse::from).toList(), paymentResponses);
-    }
-
-    private BigDecimal money(BigDecimal v) {
-        return v.setScale(2, RoundingMode.HALF_UP);
-    }
-
-    private BigDecimal nz(BigDecimal v) {
-        return v == null ? BigDecimal.ZERO : v;
-    }
-
-    private String blankToNull(String s) {
-        return (s == null || s.isBlank()) ? null : s.trim();
     }
 }

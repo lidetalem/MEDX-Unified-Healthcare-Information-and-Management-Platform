@@ -17,12 +17,8 @@ public class InvoiceItem extends TenantEntity {
     private Long invoiceId;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "item_type", nullable = false, length = 12)
-    private ItemType itemType;
-
-    /** LAB: lab order id. MEDICATION: prescription item id. SERVICE: null. */
-    @Column(name = "source_id")
-    private Long sourceId;
+    @Column(nullable = false, length = 15)
+    private ItemCategory category;
 
     @Column(nullable = false, length = 200)
     private String description;
@@ -32,7 +28,4 @@ public class InvoiceItem extends TenantEntity {
 
     @Column(name = "unit_price", nullable = false, precision = 10, scale = 2)
     private BigDecimal unitPrice;
-
-    @Column(name = "line_total", nullable = false, precision = 12, scale = 2)
-    private BigDecimal lineTotal;
 }

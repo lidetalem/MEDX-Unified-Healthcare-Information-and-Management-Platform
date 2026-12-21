@@ -6,6 +6,7 @@ import com.mednexus.clinical.EncounterStatus;
 import com.mednexus.common.ApiException;
 import com.mednexus.common.PageResponse;
 import com.mednexus.common.ResourceNotFoundException;
+import com.mednexus.notification.NotificationService;
 import com.mednexus.patient.Patient;
 import com.mednexus.patient.PatientRepository;
 import com.mednexus.security.AuthPrincipal;
@@ -47,6 +48,7 @@ public class PrescriptionService {
     private final EncounterRepository encounterRepository;
     private final PatientRepository patientRepository;
     private final UserRepository userRepository;
+    private final NotificationService notificationService;
 
     // ================================================================ queries
 
@@ -143,6 +145,8 @@ public class PrescriptionService {
             items.add(it);
         }
         itemRepository.saveAll(items);
+        notificationService.notifyRoles(iid, List.of(Role.PHARMACIST), "PHARMACY", "New prescription",
+                items.size() + " medicine(s) to dispense", "/pharmacy");
         return toResponses(List.of(rx)).get(0);
     }
 
@@ -211,6 +215,11 @@ public class PrescriptionService {
         rx.setDispensedBy(p.userId());
         rx.setDispensedAt(LocalDateTime.now(CLINIC_ZONE).withNano(0));
         prescriptionRepository.save(rx);
+        patientRepository.findById(rx.getPatientId()).ifPresent(pt ->
+                notificationService.notifyPatient(pt.getGlobalPatientId(), "PHARMACY",
+                        complete ? "Medication dispensed" : "Medication partly dispensed",
+                        complete ? "Your prescription has been dispensed." : "Part of your prescription has been dispensed.",
+                        "/my/records"));
         return toResponses(List.of(rx)).get(0);
     }
 

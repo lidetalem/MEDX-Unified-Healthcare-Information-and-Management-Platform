@@ -8,6 +8,7 @@ import java.util.Optional;
 public interface EncounterRepository extends JpaRepository<Encounter, Long>, JpaSpecificationExecutor<Encounter> {
 
     Optional<Encounter> findByIdAndInstitutionId(Long id, Long institutionId);
+    java.util.List<Encounter> findByPatientIdInOrderByVisitDateDesc(java.util.Collection<Long> patientIds);
 
     Optional<Encounter> findByAppointmentIdAndInstitutionId(Long appointmentId, Long institutionId);
 

@@ -42,6 +42,10 @@ public class Encounter extends TenantEntity {
     @Column(name = "completed_at")
     private LocalDateTime completedAt;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "billing_status", nullable = false, length = 10)
+    private BillingStatus billingStatus = BillingStatus.UNBILLED;
+
     @Column(name = "created_by")
     private Long createdBy;
 }

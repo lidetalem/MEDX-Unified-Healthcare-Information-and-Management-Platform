@@ -1,13 +1,14 @@
-import { Building2, Users, Stethoscope, CalendarDays, ClipboardList, FlaskConical, Pill, Receipt, ShieldCheck } from 'lucide-react'
+import { Building2, Users, Stethoscope, CalendarDays, ClipboardList, FlaskConical, Pill, Ticket, ScanLine, Receipt, Send } from 'lucide-react'
 import {
-  APPOINTMENT_VIEW_ROLES, AUDIT_VIEW_ROLES, BILLING_VIEW_ROLES, CLINICAL_VIEW_ROLES, LAB_VIEW_ROLES, PATIENT_VIEW_ROLES,
+  APPOINTMENT_VIEW_ROLES, CLINICAL_VIEW_ROLES, LAB_VIEW_ROLES, PATIENT_VIEW_ROLES,
   PHARMACY_VIEW_ROLES, ROLE_LABELS,
 } from '../../utils/roles'
-import { Link } from 'react-router-dom'
+import { Link, Navigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 
 export default function Dashboard() {
   const { user } = useAuth()
+  if (user.role === 'PATIENT') return <Navigate to="/my" replace />
   const isSuper = user.role === 'SUPER_ADMIN'
   const isAdmin = isSuper || user.role === 'INSTITUTION_ADMIN'
 
@@ -53,7 +54,7 @@ export default function Dashboard() {
             </p>
           </Link>
         )}
-        {PHARMACY_VIEW_ROLES.includes(user.role) && (
+                {PHARMACY_VIEW_ROLES.includes(user.role) && (
                   <Link to="/pharmacy" className="rounded-2xl bg-white p-6 shadow-sm transition hover:shadow">
                     <Pill className="text-blue-600" />
                     <p className="mt-3 font-medium text-slate-800">Pharmacy</p>
@@ -62,20 +63,33 @@ export default function Dashboard() {
                     </p>
                   </Link>
                 )}
-                        {AUDIT_VIEW_ROLES.includes(user.role) && (
-          <Link to="/audit" className="rounded-2xl bg-white p-6 shadow-sm transition hover:shadow">
-            <ShieldCheck className="text-blue-600" />
-            <p className="mt-3 font-medium text-slate-800">Audit log</p>
-            <p className="text-sm text-slate-500">Who accessed or changed data, and failed logins.</p>
+
+        {['INSTITUTION_ADMIN', 'RECEPTIONIST', 'DOCTOR', 'NURSE'].includes(user.role) && (
+          <Link to="/queue" className="rounded-2xl bg-white p-6 shadow-sm transition hover:shadow">
+            <Ticket className="text-blue-600" />
+            <p className="mt-3 font-medium text-slate-800">Queue</p>
+            <p className="text-sm text-slate-500">{user.role === 'DOCTOR' ? 'Call your next patient.' : 'Tickets and waiting lists for today.'}</p>
           </Link>
         )}
-          {BILLING_VIEW_ROLES.includes(user.role) && (
+        {['INSTITUTION_ADMIN', 'DOCTOR', 'NURSE', 'RADIOLOGY_TECHNICIAN', 'RADIOLOGIST'].includes(user.role) && (
+          <Link to="/radiology" className="rounded-2xl bg-white p-6 shadow-sm transition hover:shadow">
+            <ScanLine className="text-blue-600" />
+            <p className="mt-3 font-medium text-slate-800">Radiology</p>
+            <p className="text-sm text-slate-500">Imaging requests, images and reports.</p>
+          </Link>
+        )}
+        {['INSTITUTION_ADMIN', 'CASHIER'].includes(user.role) && (
           <Link to="/billing" className="rounded-2xl bg-white p-6 shadow-sm transition hover:shadow">
             <Receipt className="text-blue-600" />
             <p className="mt-3 font-medium text-slate-800">Billing</p>
-            <p className="text-sm text-slate-500">
-              {user.role === 'CASHIER' ? 'Invoices, payments and receipts.' : 'Invoices and payment status.'}
-            </p>
+            <p className="text-sm text-slate-500">Invoices, payments and receipts.</p>
+          </Link>
+        )}
+        {['INSTITUTION_ADMIN', 'DOCTOR', 'NURSE', 'RECEPTIONIST'].includes(user.role) && (
+          <Link to="/referrals" className="rounded-2xl bg-white p-6 shadow-sm transition hover:shadow">
+            <Send className="text-blue-600" />
+            <p className="mt-3 font-medium text-slate-800">Referrals</p>
+            <p className="text-sm text-slate-500">Send and receive patient referrals.</p>
           </Link>
         )}
       </div>

@@ -12,6 +12,8 @@ import java.util.Optional;
 public interface PrescriptionRepository extends JpaRepository<Prescription, Long>, JpaSpecificationExecutor<Prescription> {
 
     Optional<Prescription> findByIdAndInstitutionId(Long id, Long institutionId);
+    java.util.List<Prescription> findByPatientIdInOrderByPrescribedAtDesc(java.util.Collection<Long> patientIds);
+    java.util.List<Prescription> findByEncounterId(Long encounterId);
 
     /** Locks the prescription row so two pharmacists cannot dispense it at the same time. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)

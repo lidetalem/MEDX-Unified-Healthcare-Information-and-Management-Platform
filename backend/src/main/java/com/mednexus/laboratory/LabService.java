@@ -6,6 +6,7 @@ import com.mednexus.clinical.EncounterStatus;
 import com.mednexus.common.ApiException;
 import com.mednexus.common.PageResponse;
 import com.mednexus.common.ResourceNotFoundException;
+import com.mednexus.notification.NotificationService;
 import com.mednexus.patient.Patient;
 import com.mednexus.patient.PatientRepository;
 import com.mednexus.security.AuthPrincipal;
@@ -61,6 +62,7 @@ public class LabService {
     private final EncounterRepository encounterRepository;
     private final PatientRepository patientRepository;
     private final UserRepository userRepository;
+    private final NotificationService notificationService;
 
     // ================================================================ catalog
 
@@ -212,7 +214,10 @@ public class LabService {
             orders.add(o);
         }
         try {
-            return toResponses(orderRepository.saveAllAndFlush(orders));
+            List<LabDto.OrderResponse> saved = toResponses(orderRepository.saveAllAndFlush(orders));
+            notificationService.notifyRoles(iid, List.of(Role.LAB_TECHNICIAN), "LAB", "New laboratory request",
+                    orders.size() + " test(s) ordered" + (priority == LabPriority.URGENT ? " - URGENT" : ""), "/lab");
+            return saved;
         } catch (DataIntegrityViolationException ex) {
             throw new ApiException(HttpStatus.CONFLICT, "One of these tests was just ordered for this consultation");
         }
@@ -284,7 +289,13 @@ public class LabService {
             o.setCollectedBy(p.userId());
         }
         o.setStatus(COMPLETED);
-        return toResponses(List.of(orderRepository.save(o))).get(0);
+        LabDto.OrderResponse done = toResponses(List.of(orderRepository.save(o))).get(0);
+        notificationService.notifyUser(o.getOrderedBy(), "LAB", "Laboratory result ready",
+                o.getTestName() + " for " + done.patientName() + " is complete.", "/encounters/" + o.getEncounterId());
+        patientRepository.findById(o.getPatientId()).ifPresent(pt ->
+                notificationService.notifyPatient(pt.getGlobalPatientId(), "LAB", "New laboratory result",
+                        "Your " + o.getTestName() + " result is available.", "/my/records"));
+        return done;
     }
 
     @Transactional

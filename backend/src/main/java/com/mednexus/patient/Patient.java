@@ -16,6 +16,10 @@ public class Patient extends TenantEntity {
     @Column(nullable = false, length = 20)
     private String mrn;
 
+    /** The network-wide identity shared by every institution this person visits. */
+    @Column(name = "global_patient_id", nullable = false)
+    private Long globalPatientId;
+
     @Column(name = "first_name", nullable = false, length = 60)
     private String firstName;
 

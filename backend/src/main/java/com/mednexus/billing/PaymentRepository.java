@@ -7,21 +7,14 @@ import org.springframework.data.repository.query.Param;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 public interface PaymentRepository extends JpaRepository<Payment, Long> {
 
+    Optional<Payment> findByIdAndInstitutionId(Long id, Long institutionId);
+
     List<Payment> findByInvoiceIdOrderByIdAsc(Long invoiceId);
 
-    /** Total paid on an invoice; null when there are no payments. */
-    @Query("select sum(p.amount) from Payment p where p.invoiceId = :invoiceId")
-    BigDecimal sumByInvoiceId(@Param("invoiceId") Long invoiceId);
-
-    /** Rows of [method, total amount, number of payments] for a time window. */
-    @Query("""
-            select p.method, sum(p.amount), count(p) from Payment p
-            where p.institutionId = :iid and p.paidAt >= :start and p.paidAt < :end
-            group by p.method
-            """)
-    List<Object[]> summarize(@Param("iid") Long institutionId, @Param("start") LocalDateTime start,
-                             @Param("end") LocalDateTime end);
+    @Query("select coalesce(sum(p.amount), 0) from Payment p where p.institutionId = :iid and p.paidAt >= :from and p.paidAt < :to")
+    BigDecimal totalBetween(@Param("iid") Long institutionId, @Param("from") LocalDateTime from, @Param("to") LocalDateTime to);
 }
