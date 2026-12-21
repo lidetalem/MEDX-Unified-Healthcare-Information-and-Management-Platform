@@ -1,0 +1,97 @@
+import { useEffect, useRef, useState } from 'react'
+import toast from 'react-hot-toast'
+import { Download, Paperclip, Trash2, Upload } from 'lucide-react'
+import api from '../api/axiosClient'
+import { getErrorMessage } from '../utils/errors'
+import { fileSize } from '../utils/format'
+import { btnGhost } from '../utils/styles'
+
+/** Lists the files of a lab or radiology order. Uploading is shown only when canUpload is true. */
+export default function Attachments({ ownerType, ownerId, canUpload = false, canDelete = false, onChange }) {
+  const [files, setFiles] = useState([])
+  const [uploading, setUploading] = useState(false)
+  const input = useRef(null)
+
+  const load = () =>
+    api.get('/attachments', { params: { ownerType, ownerId } })
+      .then(({ data }) => { setFiles(data); onChange?.(data) })
+      .catch(() => setFiles([]))
+
+  useEffect(() => { load() }, [ownerType, ownerId])
+
+  const upload = async (e) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    const form = new FormData()
+    form.append('file', file)
+    setUploading(true)
+    try {
+      await api.post('/attachments', form, { params: { ownerType, ownerId } })
+      toast.success('File uploaded')
+      load()
+    } catch (err) {
+      toast.error(getErrorMessage(err, 'Upload failed'))
+    } finally {
+      setUploading(false)
+      if (input.current) input.current.value = ''
+    }
+  }
+
+  // The request needs the login token, so the file is fetched and opened from a temporary local link
+  const open = async (f) => {
+    try {
+      const res = await api.get(`/attachments/${f.id}/download`, { responseType: 'blob' })
+      const url = URL.createObjectURL(res.data)
+      window.open(url, '_blank', 'noopener')
+      setTimeout(() => URL.revokeObjectURL(url), 60000)
+    } catch (err) {
+      toast.error(getErrorMessage(err, 'Could not open the file'))
+    }
+  }
+
+  const remove = async (f) => {
+    if (!window.confirm(`Remove ${f.fileName}?`)) return
+    try {
+      await api.delete(`/attachments/${f.id}`)
+      load()
+    } catch (err) {
+      toast.error(getErrorMessage(err))
+    }
+  }
+
+  return (
+    <div className="space-y-2">
+      {files.length === 0 && <p className="text-sm text-slate-500">No files attached.</p>}
+      <ul className="divide-y divide-slate-100 text-sm">
+        {files.map((f) => (
+          <li key={f.id} className="flex items-center justify-between gap-2 py-2">
+            <span className="flex min-w-0 items-center gap-2 text-slate-800">
+              <Paperclip size={14} className="shrink-0 text-slate-400" />
+              <span className="truncate">{f.fileName}</span>
+              <span className="shrink-0 text-xs text-slate-500">{fileSize(f.sizeBytes)}</span>
+            </span>
+            <span className="flex shrink-0 gap-1">
+              <button type="button" title="Open" onClick={() => open(f)} className="rounded p-1.5 text-slate-600 hover:bg-slate-100">
+                <Download size={15} />
+              </button>
+              {canDelete && (
+                <button type="button" title="Remove" onClick={() => remove(f)} className="rounded p-1.5 text-red-600 hover:bg-red-50">
+                  <Trash2 size={15} />
+                </button>
+              )}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {canUpload && (
+        <div>
+          <input ref={input} type="file" onChange={upload} className="hidden"
+            accept=".pdf,.png,.jpg,.jpeg,.gif,.webp,.dcm,.txt" />
+          <button type="button" disabled={uploading} onClick={() => input.current?.click()} className={btnGhost}>
+            <Upload size={16} /> {uploading ? 'Uploading...' : 'Upload file'}
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}

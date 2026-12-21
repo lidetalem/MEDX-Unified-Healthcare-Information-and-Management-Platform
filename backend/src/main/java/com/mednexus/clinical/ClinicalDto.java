@@ -64,7 +64,7 @@ public final class ClinicalDto {
             Gender patientGender, String patientBloodType, Long doctorId, String doctorName,
             Long appointmentId, EncounterStatus status, LocalDateTime visitDate,
             String chiefComplaint, String diagnosis, String notes, LocalDateTime completedAt,
-            List<VitalResponse> vitals) {
+            BillingStatus billingStatus, List<VitalResponse> vitals) {
 
         public static Response from(Encounter e, Patient p, AppUser doctor, List<VitalResponse> vitals) {
             return new Response(e.getId(), e.getPatientId(),
@@ -75,7 +75,8 @@ public final class ClinicalDto {
                     p == null ? null : p.getBloodType(),
                     e.getDoctorId(), doctor == null ? null : doctor.getFullName(),
                     e.getAppointmentId(), e.getStatus(), e.getVisitDate(),
-                    e.getChiefComplaint(), e.getDiagnosis(), e.getNotes(), e.getCompletedAt(), vitals);
+                    e.getChiefComplaint(), e.getDiagnosis(), e.getNotes(), e.getCompletedAt(),
+                    e.getBillingStatus(), vitals);
         }
     }
 }

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Navigate, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { Eye, EyeOff, HeartPulse, LogIn } from 'lucide-react'
 import toast from 'react-hot-toast'
@@ -91,6 +91,11 @@ export default function Login() {
           <button type="submit" disabled={loading} className={`${btnPrimary} w-full justify-center`}>
             <LogIn size={16} /> {loading ? 'Signing in...' : 'Sign in'}
           </button>
+
+          <div className="space-y-1 border-t border-slate-100 pt-4 text-center text-sm text-slate-600">
+            <p>Patient? <Link to="/activate" className="text-blue-700 hover:underline">Activate your account</Link></p>
+            <p>Hospital or clinic? <Link to="/register-institution" className="text-blue-700 hover:underline">Register your institution</Link></p>
+          </div>
         </form>
       </motion.div>
     </div>

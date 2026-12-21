@@ -15,23 +15,26 @@ public final class UserDto {
             @NotBlank @Size(min = 8, max = 72, message = "Password must be 8-72 characters") String password,
             @NotBlank @Size(max = 120) String fullName,
             @NotNull(message = "Role is required") Role role,
-            Long institutionId) {}
+            Long institutionId,
+            Long departmentId) {}
 
     public record UpdateRequest(
             @Email @Size(max = 120) String email,
             @NotBlank @Size(max = 120) String fullName,
-            @NotNull Role role) {}
+            @NotNull Role role,
+            Long departmentId) {}
 
     public record PasswordRequest(
             @NotBlank @Size(min = 8, max = 72, message = "Password must be 8-72 characters") String newPassword) {}
 
     public record Response(Long id, Long institutionId, String institutionName, String username,
                            String email, String fullName, Role role, boolean active,
-                           LocalDateTime createdAt) {
+                           LocalDateTime createdAt, Long departmentId, String departmentName) {
 
-        public static Response from(AppUser u, String institutionName) {
+        public static Response from(AppUser u, String institutionName, String departmentName) {
             return new Response(u.getId(), u.getInstitutionId(), institutionName, u.getUsername(),
-                    u.getEmail(), u.getFullName(), u.getRole(), u.isActive(), u.getCreatedAt());
+                    u.getEmail(), u.getFullName(), u.getRole(), u.isActive(), u.getCreatedAt(),
+                    u.getDepartmentId(), departmentName);
         }
     }
 }

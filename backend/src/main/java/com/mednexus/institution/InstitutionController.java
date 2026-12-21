@@ -37,6 +37,16 @@ public class InstitutionController {
         return service.update(id, req);
     }
 
+    @PostMapping("/{id}/approve")
+    public InstitutionDto.Response approve(@PathVariable Long id) {
+        return service.approve(id);
+    }
+
+    @PostMapping("/{id}/reject")
+    public InstitutionDto.Response reject(@PathVariable Long id) {
+        return service.reject(id);
+    }
+
     @PatchMapping("/{id}/active")
     public InstitutionDto.Response setActive(@PathVariable Long id, @RequestParam boolean value) {
         return service.setActive(id, value);

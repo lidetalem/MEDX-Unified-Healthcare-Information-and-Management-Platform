@@ -11,7 +11,7 @@ const today = new Date().toISOString().slice(0, 10)
 
 const EMPTY = {
   firstName: '', lastName: '', gender: '', dateOfBirth: '',
-  phone: '', bloodType: '', address: '', emergencyContact: '',
+  phone: '', bloodType: '', address: '', emergencyContact: '', nationalId: '',
 }
 
 export default function PatientForm() {
@@ -32,7 +32,7 @@ export default function PatientForm() {
         setForm({
           firstName: data.firstName, lastName: data.lastName, gender: data.gender,
           dateOfBirth: data.dateOfBirth, phone: data.phone, bloodType: data.bloodType || '',
-          address: data.address || '', emergencyContact: data.emergencyContact || '',
+          address: data.address || '', emergencyContact: data.emergencyContact || '', nationalId: '',
         })
       })
       .catch((err) => {
@@ -52,7 +52,9 @@ export default function PatientForm() {
         ? await api.put(`/patients/${id}`, form)
         : await api.post('/patients', form)
       toast.success(isEdit ? 'Patient updated' : `Patient registered (${data.mrn})`)
-      navigate(`/patients/${data.id}`)
+      navigate(`/patients/${data.id}`, {
+        state: data.activationCode ? { activationCode: data.activationCode, expiresAt: data.activationExpiresAt, globalId: data.globalId } : undefined,
+      })
     } catch (err) {
       toast.error(getErrorMessage(err))
     } finally {
@@ -116,6 +118,16 @@ export default function PatientForm() {
             <label className={labelClass}>Address</label>
             <input name="address" value={form.address} onChange={handleChange} className={inputClass} />
           </div>
+          {!isEdit && (
+            <div className="sm:col-span-2">
+              <label className={labelClass}>Government ID (optional)</label>
+              <input name="nationalId" value={form.nationalId} onChange={handleChange} className={inputClass}
+                placeholder="Lets other institutions recognise this person" maxLength={40} />
+              <p className="mt-1 text-xs text-slate-500">
+                Already treated at another hospital? Go back and use "Find in network" instead of registering again.
+              </p>
+            </div>
+          )}
           <div>
             <label className={labelClass}>Emergency contact</label>
             <input name="emergencyContact" value={form.emergencyContact} onChange={handleChange}

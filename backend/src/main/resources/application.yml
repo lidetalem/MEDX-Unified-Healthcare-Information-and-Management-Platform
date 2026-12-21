@@ -4,7 +4,11 @@ spring:
   datasource:
     url: jdbc:postgresql://localhost:5432/med_db
     username: ${DB_USER:med}
-    password: ${DB_PASSWORD:med_pass}
+    password: ${DB_PASSWORD:12345678}
+  servlet:
+    multipart:
+      max-file-size: 25MB
+      max-request-size: 26MB
   jpa:
     hibernate:
       ddl-auto: validate
@@ -23,6 +27,12 @@ app:
     expiration-minutes: 60
   cors:
     allowed-origins: http://localhost:5173
+  storage:
+    dir: ${STORAGE_DIR:uploads}
+  ai:
+    # Leave empty to use rule-based alerts only. Example: http://localhost:11434 (Ollama)
+    ollama-url: ${OLLAMA_URL:}
+    model: ${OLLAMA_MODEL:llama3.1}
   seed:
     super-admin-username: superadmin
     super-admin-password: ${SUPER_ADMIN_PASSWORD:Admin@12345}

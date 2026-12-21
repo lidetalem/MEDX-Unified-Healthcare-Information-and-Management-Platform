@@ -29,6 +29,16 @@ public class Institution extends BaseEntity {
     @Column(name = "license_no", unique = true, length = 50)
     private String licenseNo;
 
+    @Column(name = "contact_email", length = 120)
+    private String contactEmail;
+
+    @Column(name = "consultation_fee", nullable = false, precision = 10, scale = 2)
+    private java.math.BigDecimal consultationFee = java.math.BigDecimal.ZERO;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private InstitutionStatus status = InstitutionStatus.APPROVED;
+
     @Column(name = "is_active", nullable = false)
     private boolean active = true;
 }

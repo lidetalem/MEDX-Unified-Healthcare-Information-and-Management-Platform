@@ -7,11 +7,18 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 
 public interface PatientRepository extends JpaRepository<Patient, Long> {
 
     Optional<Patient> findByIdAndInstitutionId(Long id, Long institutionId);
+
+    List<Patient> findByGlobalPatientId(Long globalPatientId);
+
+    long countByInstitutionIdAndCreatedAtBetween(Long institutionId, java.time.LocalDateTime from, java.time.LocalDateTime to);
+
+    Optional<Patient> findByGlobalPatientIdAndInstitutionId(Long globalPatientId, Long institutionId);
 
     @Query("""
             select p from Patient p

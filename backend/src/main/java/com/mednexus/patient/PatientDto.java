@@ -20,19 +20,25 @@ public final class PatientDto {
             @Pattern(regexp = "^[0-9+\\-\\s()]{7,20}$", message = "Enter a valid phone number") String phone,
             @Size(max = 200) String address,
             @Pattern(regexp = "^$|^(A|B|AB|O)[+-]$", message = "Invalid blood type") String bloodType,
-            @Size(max = 120) String emergencyContact) {}
+            @Size(max = 120) String emergencyContact,
+            /** Government ID: lets other institutions recognise the same person. Optional. */
+            @Size(max = 40) String nationalId) {}
 
     public record Response(
-            Long id, String mrn, String firstName, String lastName, String fullName,
+            Long id, String mrn, String globalId, String firstName, String lastName, String fullName,
             Gender gender, LocalDate dateOfBirth, int age, String phone, String address,
-            String bloodType, String emergencyContact, boolean active, LocalDateTime createdAt) {
+            String bloodType, String emergencyContact, boolean active, boolean hasPortalAccount,
+            LocalDateTime createdAt,
+            /** Only filled right after a new identity is created: shown once so it can be printed for the patient. */
+            String activationCode, LocalDateTime activationExpiresAt) {
 
-        public static Response from(Patient p) {
-            return new Response(p.getId(), p.getMrn(), p.getFirstName(), p.getLastName(),
+        public static Response from(Patient p, String globalId, boolean hasPortalAccount,
+                                    String activationCode, LocalDateTime activationExpiresAt) {
+            return new Response(p.getId(), p.getMrn(), globalId, p.getFirstName(), p.getLastName(),
                     p.getFirstName() + " " + p.getLastName(), p.getGender(), p.getDateOfBirth(),
                     Period.between(p.getDateOfBirth(), LocalDate.now()).getYears(),
                     p.getPhone(), p.getAddress(), p.getBloodType(), p.getEmergencyContact(),
-                    p.isActive(), p.getCreatedAt());
+                    p.isActive(), hasPortalAccount, p.getCreatedAt(), activationCode, activationExpiresAt);
         }
     }
 }

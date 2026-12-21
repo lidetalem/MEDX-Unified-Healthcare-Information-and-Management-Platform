@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import toast from 'react-hot-toast'
-import { Plus, Pencil, Power, Search } from 'lucide-react'
+import { Check, Plus, Pencil, Power, Search, X } from 'lucide-react'
 import api from '../../api/axiosClient'
 import Modal from '../../components/Modal'
 import { getErrorMessage } from '../../utils/errors'
@@ -13,7 +13,7 @@ const TYPES = [
   { value: 'PHARMACY', label: 'Pharmacy' },
 ]
 const typeLabel = (v) => TYPES.find((t) => t.value === v)?.label || v || '-'
-const EMPTY = { name: '', type: 'HOSPITAL', region: '', city: '', phone: '', licenseNo: '' }
+const EMPTY = { name: '', type: 'HOSPITAL', region: '', city: '', phone: '', licenseNo: '', contactEmail: '', consultationFee: 0 }
 
 export default function Institutions() {
   const [items, setItems] = useState([])
@@ -48,6 +48,7 @@ export default function Institutions() {
     setForm({
       name: i.name, type: i.type || 'HOSPITAL', region: i.region || '', city: i.city || '',
       phone: i.phone || '', licenseNo: i.licenseNo || '',
+      contactEmail: i.contactEmail || '', consultationFee: i.consultationFee ?? 0,
     })
     setModal({ open: true, editing: i })
   }
@@ -59,10 +60,10 @@ export default function Institutions() {
     setSaving(true)
     try {
       if (modal.editing) {
-        await api.put(`/institutions/${modal.editing.id}`, form)
+        await api.put(`/institutions/${modal.editing.id}`, { ...form, consultationFee: Number(form.consultationFee) || 0 })
         toast.success('Institution updated')
       } else {
-        await api.post('/institutions', form)
+        await api.post('/institutions', { ...form, consultationFee: Number(form.consultationFee) || 0 })
         toast.success('Institution created')
       }
       close()
@@ -71,6 +72,17 @@ export default function Institutions() {
       toast.error(getErrorMessage(err))
     } finally {
       setSaving(false)
+    }
+  }
+
+  const decide = async (i, action) => {
+    if (!window.confirm(`${action === 'approve' ? 'Approve' : 'Reject'} "${i.name}"?`)) return
+    try {
+      await api.post(`/institutions/${i.id}/${action}`)
+      toast.success(action === 'approve' ? 'Institution approved' : 'Application rejected')
+      load()
+    } catch (err) {
+      toast.error(getErrorMessage(err))
     }
   }
 
@@ -128,13 +140,29 @@ export default function Institutions() {
                 <td className="px-4 py-3">{i.phone || '-'}</td>
                 <td className="px-4 py-3">{i.licenseNo || '-'}</td>
                 <td className="px-4 py-3">
-                  <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-                    i.active ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
-                    {i.active ? 'Active' : 'Inactive'}
-                  </span>
+                  {i.status === 'PENDING' ? (
+                    <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-700">Awaiting approval</span>
+                  ) : i.status === 'REJECTED' ? (
+                    <span className="rounded-full bg-slate-200 px-2 py-0.5 text-xs font-medium text-slate-700">Rejected</span>
+                  ) : (
+                    <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${
+                      i.active ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
+                      {i.active ? 'Active' : 'Inactive'}
+                    </span>
+                  )}
                 </td>
                 <td className="px-4 py-3">
                   <div className="flex justify-end gap-1">
+                    {i.status !== 'APPROVED' && (
+                      <button onClick={() => decide(i, 'approve')} title="Approve" className="rounded p-2 text-green-700 hover:bg-green-50">
+                        <Check size={16} />
+                      </button>
+                    )}
+                    {i.status === 'PENDING' && (
+                      <button onClick={() => decide(i, 'reject')} title="Reject" className="rounded p-2 text-red-600 hover:bg-red-50">
+                        <X size={16} />
+                      </button>
+                    )}
                     <button onClick={() => openEdit(i)} title="Edit" className="rounded p-2 text-slate-600 hover:bg-slate-100">
                       <Pencil size={16} />
                     </button>
@@ -178,6 +206,14 @@ export default function Institutions() {
             <div>
               <label className={labelClass}>Phone</label>
               <input name="phone" value={form.phone} onChange={handleChange} className={inputClass} />
+            </div>
+            <div>
+              <label className={labelClass}>Contact email</label>
+              <input name="contactEmail" type="email" value={form.contactEmail} onChange={handleChange} className={inputClass} />
+            </div>
+            <div>
+              <label className={labelClass}>Consultation fee (ETB)</label>
+              <input name="consultationFee" type="number" min="0" step="0.01" value={form.consultationFee} onChange={handleChange} className={inputClass} />
             </div>
           </div>
           <div className="flex justify-end gap-2 pt-2">

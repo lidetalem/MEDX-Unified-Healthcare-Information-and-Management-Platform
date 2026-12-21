@@ -6,7 +6,10 @@ import com.mednexus.appointment.AppointmentStatus;
 import com.mednexus.common.ApiException;
 import com.mednexus.common.PageResponse;
 import com.mednexus.common.ResourceNotFoundException;
+import com.mednexus.notification.NotificationService;
 import com.mednexus.patient.Patient;
+import com.mednexus.queue.QueueEntryRepository;
+import com.mednexus.queue.QueueStatus;
 import com.mednexus.patient.PatientRepository;
 import com.mednexus.security.AuthPrincipal;
 import com.mednexus.security.CurrentUser;
@@ -41,6 +44,8 @@ public class ClinicalService {
     private final AppointmentRepository appointmentRepository;
     private final PatientRepository patientRepository;
     private final UserRepository userRepository;
+    private final QueueEntryRepository queueEntryRepository;
+    private final NotificationService notificationService;
 
     // ------------------------------------------------------------ queries
 
@@ -202,6 +207,16 @@ public class ClinicalService {
         e.setStatus(EncounterStatus.COMPLETED);
         e.setCompletedAt(LocalDateTime.now(CLINIC_ZONE).withNano(0));
         encounterRepository.save(e);
+
+        // the patient leaves the waiting list and the billing desk is told the visit is ready to be invoiced
+        queueEntryRepository.findFirstByEncounterId(e.getId()).ifPresent(q -> {
+            q.setStatus(QueueStatus.DONE);
+            queueEntryRepository.save(q);
+        });
+        Patient visitPatient = patientRepository.findById(e.getPatientId()).orElse(null);
+        notificationService.notifyRoles(iid, List.of(Role.CASHIER), "BILLING", "Visit ready for billing",
+                (visitPatient == null ? "A patient" : visitPatient.getFirstName() + " " + visitPatient.getLastName())
+                        + " finished the consultation.", "/billing");
 
         if (e.getAppointmentId() != null) {
             appointmentRepository.findByIdAndInstitutionId(e.getAppointmentId(), iid).ifPresent(a -> {
