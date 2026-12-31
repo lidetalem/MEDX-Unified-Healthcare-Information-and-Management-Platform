@@ -1,7 +1,11 @@
 import axios from 'axios'
 
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || '/api/v1',
+  // Render's free service can take a while to wake from sleep. Allow the
+  // first authentication request enough time to complete instead of leaving
+  // the sign-in screen waiting indefinitely.
+  baseURL: (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\\/+$/, ''),
+  timeout: 120000,
 })
 
 // Attach the JWT to every request
