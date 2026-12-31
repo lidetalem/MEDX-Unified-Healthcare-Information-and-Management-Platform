@@ -6,7 +6,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Start the whole stack (files stored in the database, as online)
-        run: STORAGE_TYPE=database docker compose up -d --build
+        run: |
+          set -o pipefail
+          if ! STORAGE_TYPE=database BUILDKIT_PROGRESS=plain docker compose up -d --build 2>&1 | tee /tmp/build.log; then
+            msg=$(grep -E 'ERROR|BUILD FAIL|failed to' /tmp/build.log | cut -c1-300 | head -n 20 | sed 's/%/%25/g' | sed ':a;N;$!ba;s/\n/%0A/g')
+            echo "::error::$msg"
+            exit 1
+          fi
       - name: Wait for the API, then sign in through the web server
         run: |
           for i in $(seq 1 60); do
