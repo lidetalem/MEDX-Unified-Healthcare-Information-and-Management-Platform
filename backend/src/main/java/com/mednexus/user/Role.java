@@ -8,6 +8,5 @@ public enum Role {
     RECEPTIONIST,
     LAB_TECHNICIAN,
     PHARMACIST,
-    CASHIER,
     PATIENT
 }

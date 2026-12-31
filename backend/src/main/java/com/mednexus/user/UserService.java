@@ -25,7 +25,7 @@ public class UserService {
     /** Roles an Institution Admin may create and manage. */
     private static final Set<Role> STAFF_ROLES = EnumSet.of(
             Role.DOCTOR, Role.NURSE, Role.RECEPTIONIST,
-            Role.LAB_TECHNICIAN, Role.PHARMACIST, Role.CASHIER);
+            Role.LAB_TECHNICIAN, Role.PHARMACIST);
 
     private final UserRepository userRepository;
     private final InstitutionRepository institutionRepository;

@@ -22,7 +22,7 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Long>, JpaSpec
     @Query("select coalesce(sum(i.total - i.paid), 0) from Invoice i where i.institutionId = :iid and i.status in :statuses")
     java.math.BigDecimal outstanding(@Param("iid") Long institutionId, @Param("statuses") Collection<InvoiceStatus> statuses);
 
-    /** Locks the invoice row so two cashiers cannot record payments on it at the same time. */
+    /** Locks the invoice row so two people cannot record payments on it at the same time. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select i from Invoice i where i.id = :id and i.institutionId = :iid")
     Optional<Invoice> findForUpdate(@Param("id") Long id, @Param("iid") Long institutionId);

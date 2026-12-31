@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.*;
 public class PatientController {
 
     private static final String VIEW =
-            "hasAnyRole('INSTITUTION_ADMIN','DOCTOR','NURSE','RECEPTIONIST','LAB_TECHNICIAN','PHARMACIST','CASHIER')";
+            "hasAnyRole('INSTITUTION_ADMIN','DOCTOR','NURSE','RECEPTIONIST','LAB_TECHNICIAN','PHARMACIST')";
     private static final String CREATE = "hasAnyRole('INSTITUTION_ADMIN','RECEPTIONIST')";
     private static final String EDIT = "hasAnyRole('INSTITUTION_ADMIN','RECEPTIONIST','NURSE')";
     private static final String ADMIN = "hasRole('INSTITUTION_ADMIN')";

@@ -59,7 +59,6 @@ These work after the demo data is loaded. Password for all of them: `Demo@12345`
 | `hosp.reception` | Receptionist |
 | `hosp.lab` | Lab technician |
 | `hosp.pharmacist` | Pharmacist |
-| `hosp.cashier` | Cashier |
 | `clinic.admin` | Clinic admin |
 | `clinic.doctor` | Clinic doctor |
 | `clinic.reception` | Clinic receptionist |

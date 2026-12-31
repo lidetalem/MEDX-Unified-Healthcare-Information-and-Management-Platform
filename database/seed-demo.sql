@@ -10,7 +10,7 @@ DECLARE
     today date;
     h bigint; c bigint; hc bigint; ph bigint; pend bigint;
     d_opd bigint; d_ped bigint; d_clin bigint; d_hc bigint;
-    u_admin bigint; u_doc bigint; u_doc2 bigint; u_nurse bigint; u_lab bigint; u_pharm bigint; u_cash bigint; u_rec bigint;
+    u_admin bigint; u_doc bigint; u_doc2 bigint; u_nurse bigint; u_lab bigint; u_pharm bigint; u_rec bigint;
     u_cadmin bigint; u_cdoc bigint; u_hdoc bigint;
     pid bigint[] := '{}';  -- hospital patients
     gid bigint; p bigint; i int; r record;
@@ -51,7 +51,6 @@ BEGIN
     INSERT INTO app_user (institution_id,username,password,full_name,role) VALUES (h,'hosp.reception',pw,'Meron Alemu','RECEPTIONIST') RETURNING id INTO u_rec;
     INSERT INTO app_user (institution_id,username,password,full_name,role) VALUES (h,'hosp.lab',pw,'Yonas Kebede','LAB_TECHNICIAN') RETURNING id INTO u_lab;
     INSERT INTO app_user (institution_id,username,password,full_name,role) VALUES (h,'hosp.pharmacist',pw,'Bethlehem Assefa','PHARMACIST') RETURNING id INTO u_pharm;
-    INSERT INTO app_user (institution_id,username,password,full_name,role) VALUES (h,'hosp.cashier',pw,'Tigist Haile','CASHIER') RETURNING id INTO u_cash;
     INSERT INTO app_user (institution_id,username,password,full_name,role) VALUES (c,'clinic.admin',pw,'Samuel Tadesse','INSTITUTION_ADMIN') RETURNING id INTO u_cadmin;
     INSERT INTO app_user (institution_id,username,password,full_name,role,department_id) VALUES (c,'clinic.doctor',pw,'Dr. Selam Worku','DOCTOR',d_clin) RETURNING id INTO u_cdoc;
     INSERT INTO app_user (institution_id,username,password,full_name,role) VALUES (c,'clinic.reception',pw,'Liya Negash','RECEPTIONIST');
@@ -125,11 +124,11 @@ BEGIN
     VALUES (h,rx,m_amox,'Amoxicillin 500 mg','1 capsule','3 times a day','7 days',21,21,4);
     INSERT INTO stock_movement (institution_id,medication_id,batch_id,type,quantity,reference_id,created_by)
     VALUES (h,m_amox,b_amox,'DISPENSE',21,rx,u_pharm);
-    INSERT INTO invoice (institution_id,patient_id,encounter_id,status,total,paid,created_by) VALUES (h,pid[1],e,'PAID',354,354,u_cash) RETURNING id INTO inv;
+    INSERT INTO invoice (institution_id,patient_id,encounter_id,status,total,paid,created_by) VALUES (h,pid[1],e,'PAID',354,354,u_admin) RETURNING id INTO inv;
     UPDATE invoice SET invoice_no = 'INV-'||lpad(inv::text,6,'0') WHERE id=inv;
     INSERT INTO invoice_item (institution_id,invoice_id,category,description,quantity,unit_price) VALUES
         (h,inv,'CONSULTATION','Consultation fee',1,150), (h,inv,'LAB','Lab: Hemoglobin',1,120), (h,inv,'PHARMACY','Medicine: Amoxicillin 500 mg',21,4);
-    INSERT INTO payment (institution_id,invoice_id,amount,method,received_by,paid_at) VALUES (h,inv,354,'MOBILE_MONEY',u_cash,nowt-interval '3 days') RETURNING id INTO o;
+    INSERT INTO payment (institution_id,invoice_id,amount,method,received_by,paid_at) VALUES (h,inv,354,'MOBILE_MONEY',u_admin,nowt-interval '3 days') RETURNING id INTO o;
     UPDATE payment SET receipt_no = 'RCP-'||lpad(o::text,6,'0') WHERE id=o;
 
     -- finished consultation 2 (billed, not yet paid)
@@ -139,7 +138,7 @@ BEGIN
     VALUES (h,e,pid[3],t_glu,'Fasting blood glucose',90,'ROUTINE','COMPLETED',u_doc,nowt-interval '1 day',nowt-interval '1 day',u_lab) RETURNING id INTO o;
     INSERT INTO lab_result (institution_id,lab_order_id,result_value,unit,reference_range,flag,technician_id,resulted_at)
     VALUES (h,o,'168','mg/dL','70 - 100','HIGH',u_lab,nowt-interval '1 day');
-    INSERT INTO invoice (institution_id,patient_id,encounter_id,status,total,paid,created_by) VALUES (h,pid[3],e,'UNPAID',240,0,u_cash) RETURNING id INTO inv;
+    INSERT INTO invoice (institution_id,patient_id,encounter_id,status,total,paid,created_by) VALUES (h,pid[3],e,'UNPAID',240,0,u_admin) RETURNING id INTO inv;
     UPDATE invoice SET invoice_no = 'INV-'||lpad(inv::text,6,'0') WHERE id=inv;
     INSERT INTO invoice_item (institution_id,invoice_id,category,description,quantity,unit_price) VALUES
         (h,inv,'CONSULTATION','Consultation fee',1,150), (h,inv,'LAB','Lab: Fasting blood glucose',1,90);

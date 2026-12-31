@@ -14,7 +14,7 @@ import java.util.List;
 public class DepartmentController {
 
     private static final String VIEW =
-            "hasAnyRole('INSTITUTION_ADMIN','DOCTOR','NURSE','RECEPTIONIST','LAB_TECHNICIAN','PHARMACIST','CASHIER')";
+            "hasAnyRole('INSTITUTION_ADMIN','DOCTOR','NURSE','RECEPTIONIST','LAB_TECHNICIAN','PHARMACIST')";
     private static final String ADMIN = "hasRole('INSTITUTION_ADMIN')";
 
     private final DepartmentService service;

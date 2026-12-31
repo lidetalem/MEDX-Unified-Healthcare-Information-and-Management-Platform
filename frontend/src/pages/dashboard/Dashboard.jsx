@@ -71,7 +71,7 @@ export default function Dashboard() {
             <p className="text-sm text-slate-500">{user.role === 'DOCTOR' ? 'Call your next patient.' : 'Tickets and waiting lists for today.'}</p>
           </Link>
         )}
-        {['INSTITUTION_ADMIN', 'CASHIER'].includes(user.role) && (
+        {user.role === 'INSTITUTION_ADMIN' && (
           <Link to="/billing" className="rounded-2xl bg-white p-6 shadow-sm transition hover:shadow">
             <Receipt className="text-blue-600" />
             <p className="mt-3 font-medium text-slate-800">Billing</p>
