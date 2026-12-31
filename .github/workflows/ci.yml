@@ -20,6 +20,19 @@ jobs:
             echo "::error::Login returned HTTP $code: $(head -c 300 /tmp/login.json | tr '\n' ' ')"
             exit 1
           fi
+      - name: Sign in the way the local dev server and the hosted website do
+        run: |
+          # npm run dev: the website on 5173 talks to the API
+          curl -fsS http://localhost:8080/api/v1/auth/login \
+            -H 'Origin: http://localhost:5173' -H 'Content-Type: application/json' \
+            -d '{"username":"superadmin","password":"Admin@12345"}' | grep -q token
+          # Vercel with Render: another site, listed in CORS_ALLOWED_ORIGINS, over a HTTPS proxy
+          docker compose run -d --name online -p 8090:8080 -e CORS_ALLOWED_ORIGINS=https://example.vercel.app/ \
+            -e DATABASE_URL=postgresql://med:local-dev-password@database:5432/med_db -e SPRING_DATASOURCE_URL= backend
+          sleep 40
+          curl -fsS http://localhost:8090/api/v1/auth/login \
+            -H 'Origin: https://example.vercel.app' -H 'X-Forwarded-Proto: https' -H 'Content-Type: application/json' \
+            -d '{"username":"superadmin","password":"Admin@12345"}' | grep -q token
       - name: Show logs on failure
         if: failure()
         run: |
