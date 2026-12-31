@@ -24,6 +24,7 @@ jobs:
         if: failure()
         run: |
           docker compose logs
-          # also attach the important lines to the run summary
-          summary=$(docker compose logs --no-color | grep -E 'ERROR|Caused by|Exception|APPLICATION FAILED|Started Mednexus|emerg' | cut -c1-300 | tail -n 25 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
-          echo "::error::$summary"
+          report() { echo "::error::$(sed 's/%/%25/g' | tail -c 3500 | sed ':a;N;$!ba;s/\n/%0A/g')"; }
+          docker compose ps -a --format '{{.Service}} {{.Status}}' | report
+          docker compose logs --no-log-prefix backend | grep -E 'ERROR|Caused by|Exception|APPLICATION|Started ' | cut -c1-300 | head -n 20 | report
+          { curl -s -i http://localhost:3000/api/v1/health; echo; curl -s -i http://localhost:3000/api/v1/auth/login -H 'Origin: http://localhost:3000' -H 'Content-Type: application/json' -d '{"username":"superadmin","password":"Admin@12345"}' | cut -c1-300; } | report
