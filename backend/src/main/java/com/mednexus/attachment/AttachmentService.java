@@ -14,8 +14,6 @@ import com.mednexus.user.AppUser;
 import com.mednexus.user.Role;
 import com.mednexus.user.UserRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -24,10 +22,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -46,16 +41,16 @@ public class AttachmentService {
     private final LabOrderRepository labOrderRepository;
     private final RadiologyOrderRepository radiologyOrderRepository;
     private final UserRepository userRepository;
-    private final Path root;
+    private final AttachmentStorage storage;
 
     public AttachmentService(AttachmentRepository repository, LabOrderRepository labOrderRepository,
                              RadiologyOrderRepository radiologyOrderRepository, UserRepository userRepository,
-                             @Value("${app.storage.dir:uploads}") String storageDir) {
+                             AttachmentStorage storage) {
         this.repository = repository;
         this.labOrderRepository = labOrderRepository;
         this.radiologyOrderRepository = radiologyOrderRepository;
         this.userRepository = userRepository;
-        this.root = Paths.get(storageDir).toAbsolutePath().normalize();
+        this.storage = storage;
     }
 
     // ------------------------------------------------------------ upload / list
@@ -76,11 +71,8 @@ public class AttachmentService {
         }
 
         String key = iid + "-" + UUID.randomUUID();
-        try {
-            Files.createDirectories(root);
-            try (InputStream in = file.getInputStream()) {
-                Files.copy(in, root.resolve(key), StandardCopyOption.REPLACE_EXISTING);
-            }
+        try (InputStream in = file.getInputStream()) {
+            storage.save(key, in);
         } catch (IOException ex) {
             throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "The file could not be stored");
         }
@@ -111,11 +103,9 @@ public class AttachmentService {
     @Transactional(readOnly = true)
     public Download download(Long id) {
         Attachment a = find(id, tenantId(CurrentUser.get()));
-        Path file = root.resolve(a.getStorageKey()).normalize();
-        if (!file.startsWith(root) || !Files.exists(file)) {
-            throw new ResourceNotFoundException("File", id);
-        }
-        return new Download(new FileSystemResource(file), a.getFileName(), a.getContentType());
+        Resource resource = storage.load(a.getStorageKey())
+                .orElseThrow(() -> new ResourceNotFoundException("File", id));
+        return new Download(resource, a.getFileName(), a.getContentType());
     }
 
     @Transactional
@@ -133,11 +123,7 @@ public class AttachmentService {
             });
         }
         repository.delete(a);
-        try {
-            Files.deleteIfExists(root.resolve(a.getStorageKey()).normalize());
-        } catch (IOException ignored) {
-            // the database record is gone; a stray file is harmless
-        }
+        storage.delete(a.getStorageKey());
     }
 
     // ------------------------------------------------------------ helpers

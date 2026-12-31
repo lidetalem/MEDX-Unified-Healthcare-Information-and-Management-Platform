@@ -2,9 +2,12 @@ spring:
   application:
     name: mednexus-api
   datasource:
-    url: jdbc:postgresql://localhost:5432/med_db
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/med_db}
     username: ${DB_USER:med}
     password: ${DB_PASSWORD:12345678}
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:5}
+      minimum-idle: 0
   servlet:
     multipart:
       max-file-size: 25MB
@@ -19,16 +22,22 @@ spring:
     locations: classpath:db/migration
 
 server:
-  port: 8080
+  port: ${PORT:8080}
+  forward-headers-strategy: framework
 
 app:
   jwt:
     secret: ${JWT_SECRET:change-this-to-a-long-random-secret-of-at-least-32-chars}
     expiration-minutes: 60
   cors:
-    allowed-origins: http://localhost:5173
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
   storage:
     dir: ${STORAGE_DIR:uploads}
+    # disk = local folder, database = kept in PostgreSQL (for hosts without a permanent disk)
+    type: ${STORAGE_TYPE:disk}
+  security:
+    # Set to true online: the app then refuses to start with the built-in secrets
+    require-secure-secrets: ${REQUIRE_SECURE_SECRETS:false}
   ai:
     # Leave empty to use rule-based alerts only. Example: http://localhost:11434 (Ollama)
     ollama-url: ${OLLAMA_URL:}

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import toast from 'react-hot-toast'
 import { Download, Paperclip, Trash2, Upload } from 'lucide-react'
 import api from '../api/axiosClient'
@@ -6,10 +7,18 @@ import { getErrorMessage } from '../utils/errors'
 import { fileSize } from '../utils/format'
 import { btnGhost } from '../utils/styles'
 
+const saveAs = (url, name) => {
+  const link = document.createElement('a')
+  link.href = url
+  link.download = name
+  link.click()
+}
+
 /** Lists the files of a lab or radiology order. Uploading is shown only when canUpload is true. */
 export default function Attachments({ ownerType, ownerId, canUpload = false, canDelete = false, onChange }) {
   const [files, setFiles] = useState([])
   const [uploading, setUploading] = useState(false)
+  const [preview, setPreview] = useState(null)
   const input = useRef(null)
 
   const load = () =>
@@ -37,13 +46,22 @@ export default function Attachments({ ownerType, ownerId, canUpload = false, can
     }
   }
 
-  // The request needs the login token, so the file is fetched and opened from a temporary local link
+  // Free the temporary link when the preview closes
+  useEffect(() => () => { if (preview) URL.revokeObjectURL(preview.url) }, [preview])
+
+  // The request needs the login token, so the file is fetched and shown from a temporary local link.
+  // Images and PDFs open in a preview; other files (DICOM, text) are downloaded.
   const open = async (f) => {
     try {
       const res = await api.get(`/attachments/${f.id}/download`, { responseType: 'blob' })
       const url = URL.createObjectURL(res.data)
-      window.open(url, '_blank', 'noopener')
-      setTimeout(() => URL.revokeObjectURL(url), 60000)
+      const type = res.data.type
+      if (/^image\/(png|jpeg|gif|webp)/.test(type) || type.startsWith('application/pdf')) {
+        setPreview({ url, name: f.fileName, isPdf: type.startsWith('application/pdf') })
+      } else {
+        saveAs(url, f.fileName)
+        setTimeout(() => URL.revokeObjectURL(url), 60000)
+      }
     } catch (err) {
       toast.error(getErrorMessage(err, 'Could not open the file'))
     }
@@ -91,6 +109,21 @@ export default function Attachments({ ownerType, ownerId, canUpload = false, can
             <Upload size={16} /> {uploading ? 'Uploading...' : 'Upload file'}
           </button>
         </div>
+      )}
+      {preview && createPortal(
+        <div className="fixed inset-0 z-[60] flex flex-col bg-black/80 p-4" role="dialog" aria-label={preview.name}>
+          <div className="mb-3 flex items-center justify-between gap-3 text-sm text-white">
+            <span className="truncate">{preview.name}</span>
+            <span className="flex shrink-0 gap-2">
+              <button type="button" onClick={() => saveAs(preview.url, preview.name)} className="rounded border border-white/40 px-3 py-1">Download</button>
+              <button type="button" onClick={() => setPreview(null)} className="rounded border border-white/40 px-3 py-1">Close</button>
+            </span>
+          </div>
+          {preview.isPdf
+            ? <iframe src={preview.url} title={preview.name} className="min-h-0 flex-1 bg-white" />
+            : <img src={preview.url} alt={preview.name} className="min-h-0 flex-1 object-contain" />}
+        </div>,
+        document.body,
       )}
     </div>
   )

@@ -20,4 +20,7 @@ COPY --from=build /app/target/*.jar app.jar
 
 EXPOSE 8080
 
+# Fits small instances (Render free has 512 MB)
+ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=60 -XX:+UseSerialGC -Xss512k"
+
 ENTRYPOINT ["java", "-jar", "app.jar"]

@@ -1,0 +1,21 @@
+name: Build and smoke test
+on: [push, pull_request]
+jobs:
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start the whole stack (files stored in the database, as online)
+        run: STORAGE_TYPE=database docker compose up -d --build
+      - name: Wait for the API, then sign in through the web server
+        run: |
+          for i in $(seq 1 60); do
+            curl -fs http://localhost:3000/api/v1/health && break
+            sleep 3
+          done
+          curl -fsS http://localhost:3000/api/v1/auth/login \
+            -H 'Origin: http://localhost:3000' -H 'Content-Type: application/json' \
+            -d '{"username":"superadmin","password":"Admin@12345"}' | grep -q token
+      - name: Show logs on failure
+        if: failure()
+        run: docker compose logs
