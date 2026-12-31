@@ -27,4 +27,5 @@ jobs:
           report() { echo "::error::$(sed 's/%/%25/g' | tail -c 3500 | sed ':a;N;$!ba;s/\n/%0A/g')"; }
           docker compose ps -a --format '{{.Service}} {{.Status}}' | report
           docker compose logs --no-log-prefix backend | grep -E 'ERROR|Caused by|Exception|APPLICATION|Started ' | cut -c1-300 | head -n 20 | report
-          { curl -s -i http://localhost:3000/api/v1/health; echo; curl -s -i http://localhost:3000/api/v1/auth/login -H 'Origin: http://localhost:3000' -H 'Content-Type: application/json' -d '{"username":"superadmin","password":"Admin@12345"}' | cut -c1-300; } | report
+          curl -s -w ' HTTP %{http_code}' http://localhost:3000/api/v1/auth/login -H 'Origin: http://localhost:3000' -H 'Content-Type: application/json' -d '{"username":"superadmin","password":"Admin@12345"}' | tr -d '\r' | cut -c1-300 | report
+          docker compose logs --no-log-prefix backend | grep -E -A3 'WARN|ERROR|Exception' | cut -c1-250 | tail -n 14 | report
