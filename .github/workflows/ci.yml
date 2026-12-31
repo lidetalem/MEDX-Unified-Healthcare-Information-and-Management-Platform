@@ -39,9 +39,8 @@ jobs:
           curl -fsS http://localhost:8090/api/v1/auth/login \
             -H 'Origin: https://example.vercel.app' -H 'X-Forwarded-Proto: https' -H 'Content-Type: application/json' \
             -d '{"username":"superadmin","password":"Admin@12345"}' | grep -q token
-      - name: Load the demo data and open the main pages with it
+      - name: Open the main pages with the demo accounts
         run: |
-          docker compose exec -T database psql -q -v ON_ERROR_STOP=1 -U med -d med_db < database/seed-demo.sql
           check() {
             token=$(curl -fsS http://localhost:8080/api/v1/auth/login -H 'Content-Type: application/json' \
               -d "{\"username\":\"$1\",\"password\":\"Demo@12345\"}" | jq -r .token)

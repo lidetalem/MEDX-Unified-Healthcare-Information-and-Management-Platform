@@ -36,19 +36,14 @@ Open http://localhost:3000 and sign in as `superadmin` / `Admin@12345` (local on
 Stop with `Ctrl+C`. `docker compose down` keeps your data, `docker compose down -v` erases it.
 To change ports or passwords, copy `.env.example` to `.env`.
 
-## Demo data (optional)
+## Demo data
 
-Start the backend once, then run `database/seed-demo.sql` against its database:
-
-- Neon: open **SQL Editor**, paste the whole file and click **Run**.
-- Docker (macOS, Linux, Git Bash): `docker compose exec -T database psql -U med -d med_db < database/seed-demo.sql`
-
-It adds invented institutions, staff, patients and records. All demo accounts use `Demo@12345`
-(for example `hosp.admin`, `hosp.doctor`, `patient.abebe`). Use it for demonstrations only.
+The backend loads invented institutions, staff, patients and records by itself the first time it starts.
+Use this system for demonstrations only, because the demo password is public.
 
 ### Demo accounts
 
-These work after the demo data is loaded. Password for all of them: `Demo@12345`
+Password for all of them: `Demo@12345`
 
 | Username | Role |
 |---|---|

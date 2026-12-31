@@ -1,8 +1,6 @@
--- MedNexus demo data. ALL people and institutions are invented.
--- Run AFTER the backend has started once (it creates the tables).
--- Neon: SQL Editor > paste this whole file > Run.   psql: psql "$DATABASE_URL" -f database/seed-demo.sql
--- Running it a second time does nothing. Every demo account uses the password Demo@12345.
--- Demo use only: this password is public in the repository.
+-- Demo data for presentations. ALL people and institutions are invented.
+-- Loaded once, automatically. Every demo account uses the password Demo@12345,
+-- which is public in this repository: never put real patient data next to it.
 DO $seed$
 DECLARE
     pw    CONSTANT text := '$2a$10$rKhr9oz/AL24DM9U8XLlROnqb9Hs51WJUfgKTap6.f2RiEW6R/mVK';
@@ -19,7 +17,10 @@ DECLARE
     rx bigint; inv bigint; shared_gid bigint; shared_clinic bigint;
 BEGIN
     today := nowt::date;
-    IF EXISTS (SELECT 1 FROM institution WHERE license_no = 'DEMO-HOSP-001') THEN
+    -- skip instead of failing the start-up if the data, or any of its usernames or licences, is already there
+    IF EXISTS (SELECT 1 FROM institution WHERE license_no LIKE 'DEMO-%')
+       OR EXISTS (SELECT 1 FROM app_user WHERE username LIKE 'hosp.%' OR username LIKE 'clinic.%' OR username LIKE 'hc.%'
+                  OR username IN ('pharmacy.admin','pending.admin','patient.abebe')) THEN
         RAISE NOTICE 'Demo data already exists, nothing to do.';
         RETURN;
     END IF;
