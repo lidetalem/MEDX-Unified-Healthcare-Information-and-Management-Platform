@@ -46,6 +46,30 @@ Start the backend once, then run `database/seed-demo.sql` against its database:
 It adds invented institutions, staff, patients and records. All demo accounts use `Demo@12345`
 (for example `hosp.admin`, `hosp.doctor`, `patient.abebe`). Use it for demonstrations only.
 
+### Demo accounts
+
+These work after the demo data is loaded. Password for all of them: `Demo@12345`
+
+| Username | Role |
+|---|---|
+| `hosp.admin` | Hospital admin |
+| `hosp.doctor` | Doctor |
+| `hosp.doctor2` | Doctor (pediatrics) |
+| `hosp.nurse` | Nurse |
+| `hosp.reception` | Receptionist |
+| `hosp.lab` | Lab technician |
+| `hosp.pharmacist` | Pharmacist |
+| `hosp.cashier` | Cashier |
+| `clinic.admin` | Clinic admin |
+| `clinic.doctor` | Clinic doctor |
+| `clinic.reception` | Clinic receptionist |
+| `hc.admin` | Health center admin |
+| `hc.doctor` | Health center doctor |
+| `pharmacy.admin` | Pharmacy admin |
+| `patient.abebe` | Patient |
+
+The `superadmin` password is the `SUPER_ADMIN_PASSWORD` you set when deploying (`Admin@12345` on your own PC).
+
 ## Deploy: Neon (database), Render (API), Vercel (website)
 
 1. **Neon**: create a project. Copy the connection string with **connection pooling turned off**.
