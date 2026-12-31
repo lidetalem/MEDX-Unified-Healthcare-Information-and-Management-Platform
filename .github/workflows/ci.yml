@@ -18,4 +18,12 @@ jobs:
             -d '{"username":"superadmin","password":"Admin@12345"}' | grep -q token
       - name: Show logs on failure
         if: failure()
-        run: docker compose logs
+        run: |
+          docker compose logs
+          note() { echo "::error title=$1::$(tail -c 3500 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"; }
+          { docker compose ps -a
+            curl -s -i http://localhost:3000/api/v1/health | head -20
+            curl -s -i http://localhost:3000/api/v1/auth/login -H 'Origin: http://localhost:3000' \
+              -H 'Content-Type: application/json' -d '{"username":"superadmin","password":"Admin@12345"}' | head -20
+          } 2>&1 | note requests
+          docker compose logs backend | grep -E "ERROR|Caused by|Exception|APPLICATION|Started " | cut -c1-300 | head -12 | note backend
