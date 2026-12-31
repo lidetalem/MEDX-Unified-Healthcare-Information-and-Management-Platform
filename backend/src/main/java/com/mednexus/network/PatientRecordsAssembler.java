@@ -48,7 +48,7 @@ public class PatientRecordsAssembler {
                                                boolean includeInvoices) {
         List<AccessScope> scopeList = scopes.stream().sorted().toList();
         if (patientIds.isEmpty()) {
-            return new NetworkDto.RecordsResponse(scopeList, List.of(), List.of(), List.of(), List.of(), List.of());
+            return new NetworkDto.RecordsResponse(scopeList, List.of(), List.of(), List.of(), List.of());
         }
 
         Map<Long, Long> institutionOfPatient = new HashMap<>();
