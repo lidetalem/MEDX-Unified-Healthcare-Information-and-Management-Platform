@@ -22,15 +22,13 @@ import Stock from '../pages/pharmacy/Stock'
 import Medications from '../pages/pharmacy/Medications'
 import { PHARMACY_VIEW_ROLES, PHARMACY_STOCK_ROLES } from '../utils/roles'
 import {
-  QUEUE_VIEW_ROLES, RADIOLOGY_VIEW_ROLES, RADIOLOGY_MANAGE_ROLES, REFERRAL_VIEW_ROLES, BILLING_ROLES,
+  QUEUE_VIEW_ROLES, REFERRAL_VIEW_ROLES, BILLING_ROLES,
   ACCESS_REQUEST_ROLES, AUDIT_ROLES,
 } from '../utils/roles'
 import RegisterInstitution from '../pages/public/RegisterInstitution'
 import ActivateAccount from '../pages/auth/ActivateAccount'
 import Departments from '../pages/departments/Departments'
 import Queue from '../pages/queue/Queue'
-import RadiologyOrders from '../pages/radiology/RadiologyOrders'
-import RadiologyExams from '../pages/radiology/RadiologyExams'
 import Referrals from '../pages/referrals/Referrals'
 import Billing from '../pages/billing/Billing'
 import Notifications from '../pages/notifications/Notifications'
@@ -176,22 +174,6 @@ export default function AppRoutes() {
           element={
             <ProtectedRoute allowedRoles={QUEUE_VIEW_ROLES}>
               <Queue />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/radiology"
-          element={
-            <ProtectedRoute allowedRoles={RADIOLOGY_VIEW_ROLES}>
-              <RadiologyOrders />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/radiology/exams"
-          element={
-            <ProtectedRoute allowedRoles={RADIOLOGY_MANAGE_ROLES}>
-              <RadiologyExams />
             </ProtectedRoute>
           }
         />

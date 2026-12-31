@@ -38,10 +38,6 @@ app:
   security:
     # Set to true online: the app then refuses to start with the built-in secrets
     require-secure-secrets: ${REQUIRE_SECURE_SECRETS:false}
-  ai:
-    # Leave empty to use rule-based alerts only. Example: http://localhost:11434 (Ollama)
-    ollama-url: ${OLLAMA_URL:}
-    model: ${OLLAMA_MODEL:llama3.1}
   seed:
     super-admin-username: superadmin
     super-admin-password: ${SUPER_ADMIN_PASSWORD:Admin@12345}

@@ -1,13 +1,3 @@
-export const RADIOLOGY_STATUS = {
-  ORDERED: { label: 'Ordered', cls: 'bg-blue-100 text-blue-700' },
-  SCHEDULED: { label: 'Scheduled', cls: 'bg-indigo-100 text-indigo-700' },
-  PERFORMED: { label: 'Awaiting report', cls: 'bg-amber-100 text-amber-700' },
-  REPORTED: { label: 'Reported', cls: 'bg-green-100 text-green-700' },
-  CANCELLED: { label: 'Cancelled', cls: 'bg-slate-200 text-slate-700' },
-}
-
-export const MODALITY = { XRAY: 'X-ray', CT: 'CT scan', MRI: 'MRI', ULTRASOUND: 'Ultrasound', OTHER: 'Other' }
-
 export const QUEUE_STATUS = {
   WAITING: { label: 'Waiting', cls: 'bg-amber-100 text-amber-700' },
   CALLED: { label: 'Called', cls: 'bg-blue-100 text-blue-700' },
@@ -43,7 +33,6 @@ export const ACCESS_STATUS = {
 export const ACCESS_SCOPES = [
   { value: 'DIAGNOSES', label: 'Diagnoses and consultations' },
   { value: 'LAB_RESULTS', label: 'Laboratory results' },
-  { value: 'IMAGING', label: 'Imaging reports' },
   { value: 'PRESCRIPTIONS', label: 'Prescriptions' },
 ]
 export const scopeLabel = (v) => ACCESS_SCOPES.find((s) => s.value === v)?.label || v

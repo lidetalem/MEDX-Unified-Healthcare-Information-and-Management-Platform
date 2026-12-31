@@ -27,9 +27,6 @@ services:
       SUPER_ADMIN_PASSWORD: ${SUPER_ADMIN_PASSWORD:-Admin@12345}
       STORAGE_DIR: /data/uploads
       STORAGE_TYPE: ${STORAGE_TYPE:-disk}
-      # Optional AI summaries (Ollama running on the host)
-      OLLAMA_URL: ${OLLAMA_URL:-}
-      OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.1}
     volumes:
       - uploads_data:/data/uploads
     ports:

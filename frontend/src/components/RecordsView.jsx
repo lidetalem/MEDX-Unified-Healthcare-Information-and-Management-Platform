@@ -1,5 +1,4 @@
 import { dateTime } from '../utils/format'
-import { MODALITY } from '../utils/status'
 import { FLAG } from '../utils/lab'
 
 function Section({ title, children, empty, count }) {
@@ -41,20 +40,6 @@ export default function RecordsView({ records }) {
                   <span className="font-medium">{l.value}{l.unit ? ` ${l.unit}` : ''}</span>
                   {l.flag && FLAG[l.flag] && <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${FLAG[l.flag].cls}`}>{FLAG[l.flag].label}</span>}
                 </span>
-              </li>
-            ))}
-          </ul>
-        </Section>
-      )}
-      {has('IMAGING') && (
-        <Section title="Imaging reports" count={records.imaging.length} empty="No imaging reports.">
-          <ul className="divide-y divide-slate-100">
-            {records.imaging.map((m, i) => (
-              <li key={i} className="py-2">
-                <span className="font-medium text-slate-800">{m.examName}</span>
-                <span className="ml-2 text-xs text-slate-500">{MODALITY[m.modality]}, {m.bodyPart}, {m.institutionName}, {m.reportedAt?.slice(0, 10)}</span>
-                <p className="text-slate-700">{m.findings}</p>
-                <p className="text-slate-800"><span className="font-medium">Impression:</span> {m.impression}</p>
               </li>
             ))}
           </ul>

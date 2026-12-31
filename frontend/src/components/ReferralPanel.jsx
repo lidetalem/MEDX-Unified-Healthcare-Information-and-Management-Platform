@@ -10,7 +10,7 @@ import { inputClass, labelClass, btnPrimary, btnGhost } from '../utils/styles'
 
 const EMPTY = {
   target: 'EXTERNAL', toInstitutionId: '', toDepartmentId: '', toDoctorId: '', specialty: '',
-  reason: '', urgency: 'ROUTINE', attachments: ['DIAGNOSES', 'LAB_RESULTS', 'IMAGING'],
+  reason: '', urgency: 'ROUTINE', attachments: ['DIAGNOSES', 'LAB_RESULTS'],
 }
 
 function ReferralModal({ open, encounterId, onClose, onSaved }) {

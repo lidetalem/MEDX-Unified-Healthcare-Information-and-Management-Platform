@@ -70,7 +70,7 @@ export default function PortalHome() {
       <div className="grid gap-4 sm:grid-cols-2">
         <Link to="/my/records" className="rounded-2xl bg-white p-5 shadow-sm hover:shadow">
           <p className="font-medium text-slate-800">My medical records</p>
-          <p className="text-sm text-slate-500">Diagnoses, results, imaging, prescriptions and bills from every institution.</p>
+          <p className="text-sm text-slate-500">Diagnoses, results, prescriptions and bills from every institution.</p>
         </Link>
         <Link to="/my/access" className="rounded-2xl bg-white p-5 shadow-sm hover:shadow">
           <p className="font-medium text-slate-800">Who can see my records</p>

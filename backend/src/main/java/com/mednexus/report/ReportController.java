@@ -13,8 +13,6 @@ import com.mednexus.laboratory.LabOrderRepository;
 import com.mednexus.patient.PatientRepository;
 import com.mednexus.pharmacy.Prescription;
 import com.mednexus.pharmacy.PrescriptionRepository;
-import com.mednexus.radiology.RadiologyOrder;
-import com.mednexus.radiology.RadiologyOrderRepository;
 import com.mednexus.referral.Referral;
 import com.mednexus.referral.ReferralRepository;
 import com.mednexus.security.CurrentUser;
@@ -43,7 +41,6 @@ public class ReportController {
     private final PatientRepository patientRepository;
     private final EncounterRepository encounterRepository;
     private final LabOrderRepository labOrderRepository;
-    private final RadiologyOrderRepository radiologyOrderRepository;
     private final PrescriptionRepository prescriptionRepository;
     private final ReferralRepository referralRepository;
     private final InvoiceRepository invoiceRepository;
@@ -80,7 +77,6 @@ public class ReportController {
                 patientRepository.countByInstitutionIdAndCreatedAtBetween(iid, a, b),
                 consultations,
                 labOrderRepository.count(ReportController.<LabOrder>range(iid, "orderedAt", a, b)),
-                radiologyOrderRepository.count(ReportController.<RadiologyOrder>range(iid, "orderedAt", a, b)),
                 prescriptionRepository.count(ReportController.<Prescription>range(iid, "prescribedAt", a, b)),
                 referralsSent, referralsReceived, invoices,
                 paymentRepository.totalBetween(iid, a, b),

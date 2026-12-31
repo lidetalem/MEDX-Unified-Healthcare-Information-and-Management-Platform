@@ -40,7 +40,6 @@ export default function Reports() {
           <Card label="New patients" value={s.newPatients} />
           <Card label="Consultations completed" value={s.consultations} />
           <Card label="Laboratory orders" value={s.labOrders} />
-          <Card label="Imaging studies" value={s.radiologyStudies} />
           <Card label="Prescriptions" value={s.prescriptions} />
           <Card label="Referrals sent" value={s.referralsSent} sub={`${s.referralsReceived} received`} />
           <Card label="Invoices" value={s.invoices} />

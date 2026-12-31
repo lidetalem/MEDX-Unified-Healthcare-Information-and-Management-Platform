@@ -18,9 +18,6 @@ import com.mednexus.pharmacy.Prescription;
 import com.mednexus.pharmacy.PrescriptionItem;
 import com.mednexus.pharmacy.PrescriptionItemRepository;
 import com.mednexus.pharmacy.PrescriptionRepository;
-import com.mednexus.radiology.RadiologyOrder;
-import com.mednexus.radiology.RadiologyOrderRepository;
-import com.mednexus.radiology.RadiologyStatus;
 import com.mednexus.user.AppUser;
 import com.mednexus.user.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -40,7 +37,6 @@ public class PatientRecordsAssembler {
     private final EncounterRepository encounterRepository;
     private final LabOrderRepository labOrderRepository;
     private final LabResultRepository labResultRepository;
-    private final RadiologyOrderRepository radiologyOrderRepository;
     private final PrescriptionRepository prescriptionRepository;
     private final PrescriptionItemRepository itemRepository;
     private final InvoiceRepository invoiceRepository;
@@ -89,15 +85,6 @@ public class PatientRecordsAssembler {
             }).toList();
         }
 
-        List<NetworkDto.ImagingRecord> imaging = List.of();
-        if (scopes.contains(AccessScope.IMAGING)) {
-            imaging = radiologyOrderRepository
-                    .findByPatientIdInAndStatusOrderByReportedAtDesc(patientIds, RadiologyStatus.REPORTED).stream()
-                    .map((RadiologyOrder o) -> new NetworkDto.ImagingRecord(nameOf.apply(o.getPatientId()),
-                            o.getExamName(), o.getModality(), o.getBodyPart(), o.getFindings(),
-                            o.getImpression(), o.getReportedAt())).toList();
-        }
-
         List<NetworkDto.PrescriptionRecord> prescriptions = List.of();
         if (scopes.contains(AccessScope.PRESCRIPTIONS)) {
             List<Prescription> list = prescriptionRepository.findByPatientIdInOrderByPrescribedAtDesc(patientIds);
@@ -123,7 +110,7 @@ public class PatientRecordsAssembler {
                             i.getInvoiceNo(), i.getTotal(), i.getPaid(), i.getStatus().name(), i.getCreatedAt()))
                     .toList();
         }
-        return new NetworkDto.RecordsResponse(scopeList, encounters, labs, imaging, prescriptions, invoices);
+        return new NetworkDto.RecordsResponse(scopeList, encounters, labs, prescriptions, invoices);
     }
 
     private Map<Long, AppUser> users(Set<Long> ids) {

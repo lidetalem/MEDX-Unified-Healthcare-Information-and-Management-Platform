@@ -21,9 +21,6 @@ import com.mednexus.pharmacy.PrescriptionItem;
 import com.mednexus.pharmacy.PrescriptionItemRepository;
 import com.mednexus.pharmacy.PrescriptionRepository;
 import com.mednexus.pharmacy.PrescriptionStatus;
-import com.mednexus.radiology.RadiologyOrder;
-import com.mednexus.radiology.RadiologyOrderRepository;
-import com.mednexus.radiology.RadiologyStatus;
 import com.mednexus.security.AuthPrincipal;
 import com.mednexus.security.CurrentUser;
 import com.mednexus.user.AppUser;
@@ -58,7 +55,6 @@ public class BillingService {
     private final PatientRepository patientRepository;
     private final InstitutionRepository institutionRepository;
     private final LabOrderRepository labOrderRepository;
-    private final RadiologyOrderRepository radiologyOrderRepository;
     private final PrescriptionRepository prescriptionRepository;
     private final PrescriptionItemRepository prescriptionItemRepository;
     private final UserRepository userRepository;
@@ -150,11 +146,6 @@ public class BillingService {
         }
         for (LabOrder o : labOrderRepository.findByEncounterIdAndStatusNot(enc.getId(), LabOrderStatus.CANCELLED)) {
             if (o.getPrice().signum() > 0) items.add(item(iid, ItemCategory.LAB, "Lab: " + o.getTestName(), 1, o.getPrice()));
-        }
-        for (RadiologyOrder o : radiologyOrderRepository.findByEncounterIdAndStatusNot(enc.getId(), RadiologyStatus.CANCELLED)) {
-            if (o.getPrice().signum() > 0) {
-                items.add(item(iid, ItemCategory.RADIOLOGY, "Imaging: " + o.getExamName() + " (" + o.getBodyPart() + ")", 1, o.getPrice()));
-            }
         }
         List<Prescription> prescriptions = prescriptionRepository.findByEncounterId(enc.getId()).stream()
                 .filter(rx -> rx.getStatus() != PrescriptionStatus.CANCELLED).toList();

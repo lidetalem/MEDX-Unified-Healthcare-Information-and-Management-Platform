@@ -1,3 +1,3 @@
 package com.mednexus.billing;
 
-public enum ItemCategory { CONSULTATION, LAB, RADIOLOGY, PHARMACY, OTHER }
+public enum ItemCategory { CONSULTATION, LAB, PHARMACY, OTHER }

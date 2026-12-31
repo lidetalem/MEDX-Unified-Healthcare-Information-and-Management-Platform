@@ -12,7 +12,7 @@ import { dateTime } from '../utils/format'
 import { inputClass, labelClass, btnPrimary, btnGhost } from '../utils/styles'
 
 function RequestModal({ open, patientId, onClose, onSaved }) {
-  const [form, setForm] = useState({ purpose: '', scopes: ['DIAGNOSES', 'LAB_RESULTS', 'IMAGING', 'PRESCRIPTIONS'], durationHours: 24 })
+  const [form, setForm] = useState({ purpose: '', scopes: ['DIAGNOSES', 'LAB_RESULTS', 'PRESCRIPTIONS'], durationHours: 24 })
   const [saving, setSaving] = useState(false)
 
   const toggle = (v) => setForm({ ...form, scopes: form.scopes.includes(v) ? form.scopes.filter((x) => x !== v) : [...form.scopes, v] })

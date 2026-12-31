@@ -14,7 +14,7 @@ const saveAs = (url, name) => {
   link.click()
 }
 
-/** Lists the files of a lab or radiology order. Uploading is shown only when canUpload is true. */
+/** Lists the files of a lab order. Uploading is shown only when canUpload is true. */
 export default function Attachments({ ownerType, ownerId, canUpload = false, canDelete = false, onChange }) {
   const [files, setFiles] = useState([])
   const [uploading, setUploading] = useState(false)
@@ -50,7 +50,7 @@ export default function Attachments({ ownerType, ownerId, canUpload = false, can
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview.url) }, [preview])
 
   // The request needs the login token, so the file is fetched and shown from a temporary local link.
-  // Images and PDFs open in a preview; other files (DICOM, text) are downloaded.
+  // Images and PDFs open in a preview; other files are downloaded.
   const open = async (f) => {
     try {
       const res = await api.get(`/attachments/${f.id}/download`, { responseType: 'blob' })
@@ -104,7 +104,7 @@ export default function Attachments({ ownerType, ownerId, canUpload = false, can
       {canUpload && (
         <div>
           <input ref={input} type="file" onChange={upload} className="hidden"
-            accept=".pdf,.png,.jpg,.jpeg,.gif,.webp,.dcm,.txt" />
+            accept=".pdf,.png,.jpg,.jpeg,.gif,.webp,.txt" />
           <button type="button" disabled={uploading} onClick={() => input.current?.click()} className={btnGhost}>
             <Upload size={16} /> {uploading ? 'Uploading...' : 'Upload file'}
           </button>

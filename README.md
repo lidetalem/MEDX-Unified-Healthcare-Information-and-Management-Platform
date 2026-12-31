@@ -36,6 +36,16 @@ Open http://localhost:3000 and sign in as `superadmin` / `Admin@12345` (local on
 Stop with `Ctrl+C`. `docker compose down` keeps your data, `docker compose down -v` erases it.
 To change ports or passwords, copy `.env.example` to `.env`.
 
+## Demo data (optional)
+
+Start the backend once, then run `database/seed-demo.sql` against its database:
+
+- Neon: open **SQL Editor**, paste the whole file and click **Run**.
+- Docker (macOS, Linux, Git Bash): `docker compose exec -T database psql -U med -d med_db < database/seed-demo.sql`
+
+It adds invented institutions, staff, patients and records. All demo accounts use `Demo@12345`
+(for example `hosp.admin`, `hosp.doctor`, `patient.abebe`). Use it for demonstrations only.
+
 ## Deploy: Neon (database), Render (API), Vercel (website)
 
 1. **Neon**: create a project. Copy the connection string with **connection pooling turned off**.

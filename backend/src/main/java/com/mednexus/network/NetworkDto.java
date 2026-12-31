@@ -4,7 +4,6 @@ import com.mednexus.clinical.EncounterStatus;
 import com.mednexus.laboratory.ResultFlag;
 import com.mednexus.patient.Gender;
 import com.mednexus.pharmacy.PrescriptionStatus;
-import com.mednexus.radiology.Modality;
 import jakarta.validation.constraints.*;
 
 import java.math.BigDecimal;
@@ -57,9 +56,6 @@ public final class NetworkDto {
     public record LabRecord(String institutionName, String testName, String value, String unit,
                             String referenceRange, ResultFlag flag, LocalDateTime resultedAt) {}
 
-    public record ImagingRecord(String institutionName, String examName, Modality modality, String bodyPart,
-                                String findings, String impression, LocalDateTime reportedAt) {}
-
     public record PrescriptionRecord(String institutionName, LocalDateTime prescribedAt, String doctorName,
                                      PrescriptionStatus status, List<String> items) {}
 
@@ -67,7 +63,7 @@ public final class NetworkDto {
                                 String status, LocalDateTime createdAt) {}
 
     public record RecordsResponse(List<AccessScope> scopes, List<EncounterRecord> encounters,
-                                  List<LabRecord> labResults, List<ImagingRecord> imaging,
+                                  List<LabRecord> labResults,
                                   List<PrescriptionRecord> prescriptions, List<InvoiceRecord> invoices) {}
 
     // ---------- patient portal ----------

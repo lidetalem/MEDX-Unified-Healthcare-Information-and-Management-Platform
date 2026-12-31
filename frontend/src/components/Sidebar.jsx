@@ -1,18 +1,18 @@
 import {
   LayoutDashboard, Building2, Users, HeartPulse, Stethoscope, CalendarDays,
-  ClipboardList, FlaskConical, ListChecks, Pill, Package, Tablets, ScanLine, Ticket, Send, Receipt,
-  Network, BarChart3, ShieldAlert, Layers, Bell, ShieldCheck, FileText,
+  ClipboardList, FlaskConical, ListChecks, Pill, Package, Tablets, Ticket, Send, Receipt,
+  Network, BarChart3, ShieldAlert, Bell, ShieldCheck, FileText,
 } from 'lucide-react'
 import { NavLink } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import {
   PATIENT_VIEW_ROLES, APPOINTMENT_VIEW_ROLES, CLINICAL_VIEW_ROLES, LAB_VIEW_ROLES, LAB_MANAGE_ROLES,
-  PHARMACY_VIEW_ROLES, PHARMACY_STOCK_ROLES, QUEUE_VIEW_ROLES, RADIOLOGY_VIEW_ROLES, RADIOLOGY_MANAGE_ROLES,
+  PHARMACY_VIEW_ROLES, PHARMACY_STOCK_ROLES, QUEUE_VIEW_ROLES,
   REFERRAL_VIEW_ROLES, BILLING_ROLES, ACCESS_REQUEST_ROLES, AUDIT_ROLES,
 } from '../utils/roles'
 
 const MENU = [
-  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, roles: ['SUPER_ADMIN', 'INSTITUTION_ADMIN', 'DOCTOR', 'NURSE', 'RECEPTIONIST', 'LAB_TECHNICIAN', 'RADIOLOGY_TECHNICIAN', 'RADIOLOGIST', 'PHARMACIST', 'CASHIER'] },
+  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, roles: ['SUPER_ADMIN', 'INSTITUTION_ADMIN', 'DOCTOR', 'NURSE', 'RECEPTIONIST', 'LAB_TECHNICIAN', 'PHARMACIST', 'CASHIER'] },
   { to: '/my', label: 'My health', icon: HeartPulse, roles: ['PATIENT'] },
   { to: '/my/records', label: 'My records', icon: FileText, roles: ['PATIENT'] },
   { to: '/my/access', label: 'Record access', icon: ShieldCheck, roles: ['PATIENT'] },
@@ -22,8 +22,6 @@ const MENU = [
   { to: '/encounters', label: 'Consultations', icon: ClipboardList, roles: CLINICAL_VIEW_ROLES },
   { to: '/lab', label: 'Laboratory', icon: FlaskConical, roles: LAB_VIEW_ROLES },
   { to: '/lab/tests', label: 'Lab tests', icon: ListChecks, roles: LAB_MANAGE_ROLES },
-  { to: '/radiology', label: 'Radiology', icon: ScanLine, roles: RADIOLOGY_VIEW_ROLES },
-  { to: '/radiology/exams', label: 'Imaging catalog', icon: Layers, roles: RADIOLOGY_MANAGE_ROLES },
   { to: '/pharmacy', label: 'Pharmacy', icon: Pill, roles: PHARMACY_VIEW_ROLES },
   { to: '/pharmacy/stock', label: 'Stock', icon: Package, roles: PHARMACY_STOCK_ROLES },
   { to: '/pharmacy/medications', label: 'Medicines', icon: Tablets, roles: PHARMACY_STOCK_ROLES },
@@ -74,7 +72,7 @@ export default function Sidebar({ open, onClose }) {
             <NavLink
               key={to}
               to={to}
-              end={to === '/lab' || to === '/pharmacy' || to === '/radiology' || to === '/my'}
+              end={to === '/lab' || to === '/pharmacy' || to === '/my'}
               onClick={onClose}
               className={({ isActive }) =>
                 `flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors ${

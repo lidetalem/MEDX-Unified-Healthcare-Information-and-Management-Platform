@@ -5,9 +5,6 @@ import com.mednexus.common.ResourceNotFoundException;
 import com.mednexus.laboratory.LabOrder;
 import com.mednexus.laboratory.LabOrderRepository;
 import com.mednexus.laboratory.LabOrderStatus;
-import com.mednexus.radiology.RadiologyOrder;
-import com.mednexus.radiology.RadiologyOrderRepository;
-import com.mednexus.radiology.RadiologyStatus;
 import com.mednexus.security.AuthPrincipal;
 import com.mednexus.security.CurrentUser;
 import com.mednexus.user.AppUser;
@@ -27,28 +24,25 @@ import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-/** Result reports and diagnostic images, stored on disk and described in the database. */
+/** Laboratory result reports, stored on disk and described in the database. */
 @Service
 public class AttachmentService {
 
     private static final Set<String> ALLOWED_TYPES = Set.of(
             "application/pdf", "image/png", "image/jpeg", "image/gif", "image/webp",
-            "application/dicom", "application/octet-stream", "text/plain");
+            "application/octet-stream", "text/plain");
     private static final Set<Role> LAB_UPLOADERS = EnumSet.of(Role.LAB_TECHNICIAN);
-    private static final Set<Role> RADIOLOGY_UPLOADERS = EnumSet.of(Role.RADIOLOGY_TECHNICIAN, Role.RADIOLOGIST);
 
     private final AttachmentRepository repository;
     private final LabOrderRepository labOrderRepository;
-    private final RadiologyOrderRepository radiologyOrderRepository;
     private final UserRepository userRepository;
     private final AttachmentStorage storage;
 
     public AttachmentService(AttachmentRepository repository, LabOrderRepository labOrderRepository,
-                             RadiologyOrderRepository radiologyOrderRepository, UserRepository userRepository,
+                             UserRepository userRepository,
                              AttachmentStorage storage) {
         this.repository = repository;
         this.labOrderRepository = labOrderRepository;
-        this.radiologyOrderRepository = radiologyOrderRepository;
         this.userRepository = userRepository;
         this.storage = storage;
     }
@@ -59,15 +53,15 @@ public class AttachmentService {
     public AttachmentDto.Response upload(OwnerType type, Long ownerId, MultipartFile file) {
         AuthPrincipal p = CurrentUser.get();
         Long iid = tenantId(p);
-        requireUploader(type, p.role());
-        requireOpenOwner(type, ownerId, iid);
+        requireUploader(p.role());
+        requireOpenOwner(ownerId, iid);
 
         if (file == null || file.isEmpty()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Choose a file to upload");
         }
         String contentType = file.getContentType() == null ? "application/octet-stream" : file.getContentType();
         if (!ALLOWED_TYPES.contains(contentType.toLowerCase(Locale.ROOT))) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Only PDF, image, DICOM and text files are allowed");
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Only PDF, image and text files are allowed");
         }
 
         String key = iid + "-" + UUID.randomUUID();
@@ -92,7 +86,7 @@ public class AttachmentService {
     @Transactional(readOnly = true)
     public List<AttachmentDto.Response> list(OwnerType type, Long ownerId) {
         Long iid = tenantId(CurrentUser.get());
-        requireOwnerExists(type, ownerId, iid);
+        requireOwnerExists(ownerId, iid);
         return toResponses(repository.findByOwnerTypeAndOwnerIdAndInstitutionIdOrderByIdAsc(type, ownerId, iid));
     }
 
@@ -115,45 +109,27 @@ public class AttachmentService {
         if (!a.getUploadedBy().equals(p.userId()) && p.role() != Role.INSTITUTION_ADMIN) {
             throw new ApiException(HttpStatus.FORBIDDEN, "Only the person who uploaded the file can remove it");
         }
-        if (a.getOwnerType() == OwnerType.RADIOLOGY_ORDER) {
-            radiologyOrderRepository.findByIdAndInstitutionId(a.getOwnerId(), a.getInstitutionId()).ifPresent(o -> {
-                if (o.getStatus() == RadiologyStatus.REPORTED) {
-                    throw new ApiException(HttpStatus.CONFLICT, "Images of a reported study cannot be removed");
-                }
-            });
-        }
         repository.delete(a);
         storage.delete(a.getStorageKey());
     }
 
     // ------------------------------------------------------------ helpers
 
-    private void requireUploader(OwnerType type, Role role) {
-        boolean ok = type == OwnerType.LAB_ORDER ? LAB_UPLOADERS.contains(role) : RADIOLOGY_UPLOADERS.contains(role);
-        if (!ok) throw new ApiException(HttpStatus.FORBIDDEN, "You cannot upload files here");
+    private void requireUploader(Role role) {
+        if (!LAB_UPLOADERS.contains(role)) throw new ApiException(HttpStatus.FORBIDDEN, "You cannot upload files here");
     }
 
-    private void requireOwnerExists(OwnerType type, Long ownerId, Long iid) {
-        boolean exists = type == OwnerType.LAB_ORDER
-                ? labOrderRepository.findByIdAndInstitutionId(ownerId, iid).isPresent()
-                : radiologyOrderRepository.findByIdAndInstitutionId(ownerId, iid).isPresent();
+    private void requireOwnerExists(Long ownerId, Long iid) {
+        boolean exists = labOrderRepository.findByIdAndInstitutionId(ownerId, iid).isPresent();
         if (!exists) throw new ResourceNotFoundException("Order", ownerId);
     }
 
     /** Files can be attached while the order is active, or after a lab result is in (supporting report). */
-    private void requireOpenOwner(OwnerType type, Long ownerId, Long iid) {
-        if (type == OwnerType.LAB_ORDER) {
-            LabOrder o = labOrderRepository.findByIdAndInstitutionId(ownerId, iid)
-                    .orElseThrow(() -> new ResourceNotFoundException("Lab order", ownerId));
-            if (o.getStatus() == LabOrderStatus.CANCELLED) {
-                throw new ApiException(HttpStatus.CONFLICT, "This order was cancelled");
-            }
-        } else {
-            RadiologyOrder o = radiologyOrderRepository.findByIdAndInstitutionId(ownerId, iid)
-                    .orElseThrow(() -> new ResourceNotFoundException("Radiology order", ownerId));
-            if (o.getStatus() == RadiologyStatus.CANCELLED || o.getStatus() == RadiologyStatus.REPORTED) {
-                throw new ApiException(HttpStatus.CONFLICT, "Files can no longer be added to this study");
-            }
+    private void requireOpenOwner(Long ownerId, Long iid) {
+        LabOrder o = labOrderRepository.findByIdAndInstitutionId(ownerId, iid)
+                .orElseThrow(() -> new ResourceNotFoundException("Lab order", ownerId));
+        if (o.getStatus() == LabOrderStatus.CANCELLED) {
+            throw new ApiException(HttpStatus.CONFLICT, "This order was cancelled");
         }
     }
 

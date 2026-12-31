@@ -19,8 +19,8 @@ import java.util.List;
 public class AttachmentController {
 
     private static final String VIEW =
-            "hasAnyRole('INSTITUTION_ADMIN','DOCTOR','NURSE','LAB_TECHNICIAN','RADIOLOGY_TECHNICIAN','RADIOLOGIST')";
-    private static final String UPLOAD = "hasAnyRole('LAB_TECHNICIAN','RADIOLOGY_TECHNICIAN','RADIOLOGIST')";
+            "hasAnyRole('INSTITUTION_ADMIN','DOCTOR','NURSE','LAB_TECHNICIAN')";
+    private static final String UPLOAD = "hasAnyRole('LAB_TECHNICIAN')";
 
     private final AttachmentService service;
 

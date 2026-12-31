@@ -1,4 +1,4 @@
-import { Building2, Users, Stethoscope, CalendarDays, ClipboardList, FlaskConical, Pill, Ticket, ScanLine, Receipt, Send } from 'lucide-react'
+import { Building2, Users, Stethoscope, CalendarDays, ClipboardList, FlaskConical, Pill, Ticket, Receipt, Send } from 'lucide-react'
 import {
   APPOINTMENT_VIEW_ROLES, CLINICAL_VIEW_ROLES, LAB_VIEW_ROLES, PATIENT_VIEW_ROLES,
   PHARMACY_VIEW_ROLES, ROLE_LABELS,
@@ -69,13 +69,6 @@ export default function Dashboard() {
             <Ticket className="text-blue-600" />
             <p className="mt-3 font-medium text-slate-800">Queue</p>
             <p className="text-sm text-slate-500">{user.role === 'DOCTOR' ? 'Call your next patient.' : 'Tickets and waiting lists for today.'}</p>
-          </Link>
-        )}
-        {['INSTITUTION_ADMIN', 'DOCTOR', 'NURSE', 'RADIOLOGY_TECHNICIAN', 'RADIOLOGIST'].includes(user.role) && (
-          <Link to="/radiology" className="rounded-2xl bg-white p-6 shadow-sm transition hover:shadow">
-            <ScanLine className="text-blue-600" />
-            <p className="mt-3 font-medium text-slate-800">Radiology</p>
-            <p className="text-sm text-slate-500">Imaging requests, images and reports.</p>
           </Link>
         )}
         {['INSTITUTION_ADMIN', 'CASHIER'].includes(user.role) && (
