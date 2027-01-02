@@ -264,6 +264,7 @@ public class BillingService {
         pay.setReceiptNo(String.format("RCP-%06d", pay.getId()));
         paymentRepository.save(pay);
 
+        var labBefore = chargeService.clearedLabCharges(inv);
         inv.setPaid(inv.getPaid().add(req.amount()));
         boolean full = inv.getPaid().compareTo(inv.getTotal()) >= 0;
         inv.setStatus(full ? InvoiceStatus.PAID : InvoiceStatus.PARTIALLY_PAID);
@@ -281,6 +282,7 @@ public class BillingService {
         chargeService.record(inv.getId(), null, ClearanceAction.PAYMENT, "PAID", req.amount(),
                 "Payment " + pay.getReceiptNo() + " (" + req.method() + ")"
                         + (pay.getReference() == null ? "" : " ref: " + pay.getReference()));
+        chargeService.notifyLab(inv, labBefore);
         auditService.log(AuditService.PAYMENT, "Invoice", inv.getId(),
                 "Payment " + req.amount().toPlainString() + " (" + req.method() + ")");
         return toResponses(List.of(inv), true).get(0);

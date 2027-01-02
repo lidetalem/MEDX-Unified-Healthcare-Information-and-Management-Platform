@@ -1,5 +1,6 @@
 package com.mednexus.laboratory;
 
+import com.mednexus.billing.ChargeStatus;
 import com.mednexus.billing.ChargeService;
 import com.mednexus.billing.InvoiceItem;
 import com.mednexus.billing.ItemCategory;
@@ -148,6 +149,9 @@ public class LabService {
         Long orderedByFilter = (p.role() == Role.DOCTOR && encounterId == null && patientId == null)
                 ? p.userId() : null;
 
+        // The laboratory only receives requests that are free, paid or approved
+        Set<Long> unpaid = p.role() == Role.LAB_TECHNICIAN ? unclearedOrderIds(iid) : Set.of();
+
         Specification<LabOrder> spec = (root, query, cb) -> {
             List<Predicate> ps = new ArrayList<>();
             ps.add(cb.equal(root.get("institutionId"), iid));
@@ -155,6 +159,7 @@ public class LabService {
             if (patientId != null) ps.add(cb.equal(root.get("patientId"), patientId));
             if (status != null) ps.add(cb.equal(root.get("status"), status));
             if (pending) ps.add(root.get("status").in(PENDING));
+            if (!unpaid.isEmpty()) ps.add(cb.not(root.get("id").in(unpaid)));
             if (orderedByFilter != null) ps.add(cb.equal(root.get("orderedBy"), orderedByFilter));
             return cb.and(ps.toArray(new Predicate[0]));
         };
@@ -224,9 +229,11 @@ public class LabService {
         }
         try {
             List<LabDto.OrderResponse> saved = toResponses(orderRepository.saveAllAndFlush(orders));
-            orders.forEach(this::charge);
-            notificationService.notifyRoles(iid, List.of(Role.LAB_TECHNICIAN), "LAB", "New laboratory request",
-                    orders.size() + " test(s) ordered" + (priority == LabPriority.URGENT ? " - URGENT" : ""), "/lab");
+            long free = orders.stream().filter(o -> charge(o) == null).count();
+            if (free > 0) {
+                notificationService.notifyRoles(iid, List.of(Role.LAB_TECHNICIAN), "LAB", "New laboratory request",
+                        free + " test(s) ordered" + (priority == LabPriority.URGENT ? " - URGENT" : ""), "/lab");
+            }
             return saved;
         } catch (DataIntegrityViolationException ex) {
             throw new ApiException(HttpStatus.CONFLICT, "One of these tests was just ordered for this consultation");
@@ -337,6 +344,16 @@ public class LabService {
     }
 
     // ================================================================ helpers
+
+    private Set<Long> unclearedOrderIds(Long iid) {
+        Specification<LabOrder> waiting = (root, query, cb) -> cb.and(
+                cb.equal(root.get("institutionId"), iid), cb.equal(root.get("status"), ORDERED));
+        List<Long> ids = orderRepository.findAll(waiting).stream().map(LabOrder::getId).toList();
+        return chargeService.bySource(SourceType.LAB_ORDER, ids).stream()
+                .filter(c -> c.status() == ChargeStatus.PENDING || c.status() == ChargeStatus.PARTIALLY_PAID)
+                .map(c -> c.sourceId())
+                .collect(Collectors.toSet());
+    }
 
     private InvoiceItem charge(LabOrder o) {
         return chargeService.post(o.getEncounterId(), SourceType.LAB_ORDER, o.getId(), ItemCategory.LAB,

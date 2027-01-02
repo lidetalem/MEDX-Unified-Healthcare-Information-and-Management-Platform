@@ -1,5 +1,8 @@
 package com.mednexus.billing;
 
+import com.mednexus.clinical.EncounterStatus;
+import jakarta.persistence.LockModeType;
+import com.mednexus.patient.Patient;
 import com.mednexus.audit.AuditService;
 import com.mednexus.clinical.BillingStatus;
 import com.mednexus.clinical.Encounter;
@@ -48,11 +51,101 @@ public class ChargeService {
     @Transactional
     public void postConsultation(Long encounterId) {
         Long iid = tenantId();
+        Encounter visit = encounterRepository.lockByIdAndInstitutionId(encounterId, iid)
+                .orElseThrow(() -> new ResourceNotFoundException("Consultation", encounterId));
+        if (adoptVisitFee(visit)) return;
         BigDecimal fee = institutionRepository.findById(iid)
                 .orElseThrow(() -> new ResourceNotFoundException("Institution", iid)).getConsultationFee();
         if (fee != null) {
             post(encounterId, SourceType.CONSULTATION, encounterId, ItemCategory.CONSULTATION, "Consultation fee", 1, fee);
         }
+    }
+
+    /**
+     * Bills the consultation fee when the patient checks in, before the consultation exists. It is keyed by the
+     * patient (VISIT) and moves to the consultation when that starts, so the fee is charged once.
+     */
+    @Transactional
+    public void postVisitFee(Long patientId) {
+        Long iid = tenantId();
+        BigDecimal fee = institutionRepository.findById(iid)
+                .orElseThrow(() -> new ResourceNotFoundException("Institution", iid)).getConsultationFee();
+        if (fee == null || fee.signum() <= 0) return;
+        lockPatient(patientId);
+        // a consultation that is still open has already been charged
+        if (encounterRepository.existsByInstitutionIdAndPatientIdAndStatus(iid, patientId, EncounterStatus.OPEN)) return;
+        if (findLive(SourceType.VISIT, patientId).isPresent()) return;
+
+        Invoice inv = new Invoice();
+        inv.setInstitutionId(iid);
+        inv.setPatientId(patientId);
+        inv.setStatus(InvoiceStatus.UNPAID);
+        inv.setCreatedBy(CurrentUser.get().userId());
+        inv = invoiceRepository.saveAndFlush(inv);
+        inv.setInvoiceNo(String.format("INV-%06d", inv.getId()));
+
+        InvoiceItem item = new InvoiceItem();
+        item.setInstitutionId(iid);
+        item.setInvoiceId(inv.getId());
+        item.setCategory(ItemCategory.CONSULTATION);
+        item.setDescription("Consultation fee");
+        item.setQuantity(1);
+        item.setUnitPrice(fee);
+        item.setSourceType(SourceType.VISIT);
+        item.setSourceId(patientId);
+        itemRepository.saveAndFlush(item);
+        recompute(inv);
+        notificationService.notifyRoles(iid, List.of(Role.CASHIER), "BILLING", "New charge awaiting payment",
+                "Consultation fee (" + inv.getInvoiceNo() + ")", "/billing");
+    }
+
+    /** Removes a check-in fee when the visit is called off. Money already received stays for the next visit. */
+    @Transactional
+    public void dropVisitFee(Long patientId, String reason) {
+        lockPatient(patientId);
+        InvoiceItem item = findLive(SourceType.VISIT, patientId).orElse(null);
+        if (item == null) return;
+        if (lock(item.getInvoiceId(), tenantId()).getPaid().signum() > 0) return;
+        cancel(SourceType.VISIT, patientId, 0, reason);
+    }
+
+    private boolean adoptVisitFee(Encounter enc) {
+        lockPatient(enc.getPatientId());
+        InvoiceItem item = findLive(SourceType.VISIT, enc.getPatientId()).orElse(null);
+        if (item == null) return false;
+        Invoice inv = lock(item.getInvoiceId(), tenantId());
+        entityManager.refresh(item);
+        inv.setEncounterId(enc.getId());
+        item.setSourceType(SourceType.CONSULTATION);
+        item.setSourceId(enc.getId());
+        itemRepository.saveAndFlush(item);
+        recompute(inv);
+        return true;
+    }
+
+    private void lockPatient(Long patientId) {
+        entityManager.find(Patient.class, patientId, LockModeType.PESSIMISTIC_WRITE);
+    }
+
+    // ================================================================ telling the laboratory
+
+    /** Ids of the laboratory charges on this invoice that are paid or approved. */
+    public Set<Long> clearedLabCharges(Invoice inv) {
+        List<InvoiceItem> items = itemRepository.findByInvoiceIdOrderByIdAsc(inv.getId());
+        Map<Long, PaymentAllocator.Share> shares = shares(inv, items);
+        return items.stream()
+                .filter(i -> i.getSourceType() == SourceType.LAB_ORDER && !i.isCancelled()
+                        && shares.get(i.getId()).cleared())
+                .map(InvoiceItem::getId).collect(Collectors.toSet());
+    }
+
+    /** Notifies the laboratory about requests that have just become ready. */
+    public void notifyLab(Invoice inv, Set<Long> clearedBefore) {
+        Set<Long> ready = new java.util.HashSet<>(clearedLabCharges(inv));
+        ready.removeAll(clearedBefore);
+        if (ready.isEmpty()) return;
+        notificationService.notifyRoles(inv.getInstitutionId(), List.of(Role.LAB_TECHNICIAN), "LAB",
+                "New laboratory request", ready.size() + " test(s) ready", "/lab");
     }
 
     /**
@@ -234,6 +327,7 @@ public class ChargeService {
         if (req.type() == AuthorizationType.PARTIAL_PAYMENT && inv.getPaid().signum() <= 0) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Record the partial payment first");
         }
+        Set<Long> labBefore = clearedLabCharges(inv);
         item.setAuthType(req.type());
         item.setAuthReason(req.reason().trim());
         item.setAuthReference(reference);
@@ -243,6 +337,7 @@ public class ChargeService {
         record(inv.getId(), item.getId(), ClearanceAction.AUTHORIZED, req.type().name(), amountOf(item),
                 req.reason().trim() + (reference == null ? "" : " [ref: " + reference + "]"));
         auditService.log(AuditService.PAYMENT, "InvoiceItem", item.getId(), "Approved " + req.type());
+        notifyLab(inv, labBefore);
         return toResponses(List.of(item)).get(0);
     }
 

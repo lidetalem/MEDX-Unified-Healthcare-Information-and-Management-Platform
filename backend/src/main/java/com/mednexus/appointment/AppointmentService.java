@@ -1,5 +1,6 @@
 package com.mednexus.appointment;
 
+import com.mednexus.billing.ChargeService;
 import com.mednexus.common.ApiException;
 import com.mednexus.common.PageResponse;
 import com.mednexus.common.ResourceNotFoundException;
@@ -45,6 +46,7 @@ public class AppointmentService {
     private final AppointmentRepository appointmentRepository;
     private final PatientRepository patientRepository;
     private final UserRepository userRepository;
+    private final ChargeService chargeService;
 
     // ------------------------------------------------------------ queries
 
@@ -197,6 +199,8 @@ public class AppointmentService {
         }
 
         a.setStatus(target);
+        if (target == CHECKED_IN) chargeService.postVisitFee(a.getPatientId());
+        if (target == CANCELLED) chargeService.dropVisitFee(a.getPatientId(), "Appointment cancelled");
         return toResponses(List.of(appointmentRepository.save(a))).get(0);
     }
 

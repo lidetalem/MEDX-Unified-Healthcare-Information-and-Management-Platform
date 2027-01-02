@@ -37,6 +37,26 @@ other_admin = login("clinic.admin")
 patient = call(reception, "POST", "/patients", {
     "firstName": "Payment", "lastName": "Flowtest", "gender": "FEMALE",
     "dateOfBirth": "1990-01-01", "phone": "+251911999999"}, expect=(200, 201))
+
+# check-in: the fee is billed once, before any consultation exists
+doctors = call(reception, "GET", "/queue/doctors")
+me = next(d for d in doctors if d["departmentId"] is not None)
+walkin = call(reception, "POST", "/patients", {
+    "firstName": "Checkin", "lastName": "Flowtest", "gender": "MALE",
+    "dateOfBirth": "1991-01-01", "phone": "+251911888888"}, expect=(200, 201))
+ticket = call(reception, "POST", "/queue", {
+    "patientId": walkin["id"], "departmentId": me["departmentId"], "doctorId": me["id"]}, expect=(200, 201))
+
+
+def bills(pid):
+    return call(cashier, "GET", f"/billing/invoices?patientId={pid}")["content"]
+
+
+before = bills(walkin["id"])
+assert len(before) == 1 and before[0]["status"] == "UNPAID" and before[0]["encounterId"] is None, before
+call(reception, "POST", f"/queue/{ticket['id']}/cancel")
+assert bills(walkin["id"])[0]["status"] == "VOID"
+
 visit = call(doctor, "POST", "/encounters", {"patientId": patient["id"]}, expect=(200, 201))
 vid = visit["id"]
 
@@ -59,6 +79,14 @@ call(doctor, "PUT", f"/encounters/{vid}", notes)
 test = next(t for t in call(doctor, "GET", "/lab/tests") if t["price"] > 0)
 order = call(doctor, "POST", "/lab/orders", {"encounterId": vid, "testIds": [test["id"]]}, expect=(200, 201))[0]
 call(lab, "POST", f"/lab/orders/{order['id']}/collect", expect=402)
+
+
+def lab_sees():
+    rows = call(lab, "GET", f"/lab/orders?encounterId={vid}")["content"]
+    return any(r["id"] == order["id"] for r in rows)
+
+
+assert not lab_sees(), "an unpaid request reached the laboratory"
 item = next(c for c in charges() if c["sourceType"] == "LAB_ORDER")
 approve = f"/clearance/charges/{item['itemId']}/authorize"
 call(lab, "POST", approve, {"type": "EMERGENCY", "reason": "Urgent case"}, expect=403)
@@ -68,6 +96,7 @@ call(doctor, "POST", approve, {"type": "EMERGENCY", "reason": ""}, expect=400)
 call(other_admin, "POST", approve, {"type": "EMERGENCY", "reason": "Other hospital"}, expect=404)
 assert call(other_admin, "GET", f"/clearance/encounters/{vid}") == []
 assert call(doctor, "POST", approve, {"type": "EMERGENCY", "reason": "Severe illness"})["status"] == "APPROVED"
+assert lab_sees(), "an approved request did not reach the laboratory"
 call(lab, "POST", f"/lab/orders/{order['id']}/collect")
 call(doctor, "POST", f"/clearance/charges/{item['itemId']}/revoke", {"reason": "Changed mind"}, expect=409)
 
