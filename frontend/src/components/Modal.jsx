@@ -1,7 +1,9 @@
+import { useI18n } from '../i18n/useI18n'
 import { motion } from 'framer-motion'
 import { X } from 'lucide-react'
 
 export default function Modal({ open, title, onClose, children, wide }) {
+  const { tr } = useI18n()
   if (!open) return null
   return (
     <div
@@ -16,8 +18,8 @@ export default function Modal({ open, title, onClose, children, wide }) {
         className={`w-full ${wide ? 'max-w-3xl' : 'max-w-lg'} max-h-[90vh] overflow-y-auto rounded-2xl bg-white p-6 shadow-xl`}
       >
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-slate-800">{title}</h2>
-          <button onClick={onClose} className="rounded p-1 text-slate-500 hover:bg-slate-100">
+          <h2 className="text-lg font-semibold text-slate-800">{tr(title)}</h2>
+          <button onClick={onClose} aria-label={tr('Close')} className="rounded p-1 text-slate-500 hover:bg-slate-100">
             <X size={18} />
           </button>
         </div>

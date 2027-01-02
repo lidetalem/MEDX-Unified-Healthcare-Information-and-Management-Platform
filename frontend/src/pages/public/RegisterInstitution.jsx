@@ -1,3 +1,5 @@
+import Preferences from '../../components/Preferences'
+import { useI18n } from '../../i18n/useI18n'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import toast from 'react-hot-toast'
@@ -18,6 +20,7 @@ const EMPTY = {
 }
 
 export default function RegisterInstitution() {
+  const { tr } = useI18n()
   const [form, setForm] = useState(EMPTY)
   const [saving, setSaving] = useState(false)
   const [done, setDone] = useState(false)
@@ -40,14 +43,12 @@ export default function RegisterInstitution() {
   if (done) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-100 p-4">
+      <Preferences floating />
         <div className="w-full max-w-md rounded-2xl bg-white p-8 text-center shadow">
           <CheckCircle2 className="mx-auto text-green-600" size={44} />
-          <h1 className="mt-4 text-xl font-semibold text-slate-800">Application received</h1>
-          <p className="mt-2 text-sm text-slate-600">
-            The MedNexus team will review your institution. You can sign in with the administrator account you
-            just created as soon as it is approved.
-          </p>
-          <Link to="/login" className={`${btnPrimary} mt-6`}>Back to sign in</Link>
+          <h1 className="mt-4 text-xl font-semibold text-slate-800">{tr('Application received')}</h1>
+          <p className="mt-2 text-sm text-slate-600">{tr('The MedNexus team will review your institution. You can sign in with the administrator account you just created as soon as it is approved.')}</p>
+          <Link to="/login" className={`${btnPrimary} mt-6`}>{tr('Back to sign in')}</Link>
         </div>
       </div>
     )
@@ -55,46 +56,47 @@ export default function RegisterInstitution() {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-slate-100 p-4">
+      <Preferences floating />
       <form onSubmit={submit} className="w-full max-w-2xl space-y-5 rounded-2xl bg-white p-8 shadow">
         <div className="flex items-center gap-2 text-blue-700">
-          <HeartPulse /> <span className="text-lg font-semibold">MedNexus</span>
+          <HeartPulse /> <span className="text-lg font-semibold">{tr('MedNexus')}</span>
         </div>
         <div>
-          <h1 className="text-2xl font-semibold text-slate-800">Register your institution</h1>
-          <p className="mt-1 text-sm text-slate-500">Join the healthcare network. Applications are reviewed before activation.</p>
+          <h1 className="text-2xl font-semibold text-slate-800">{tr('Register your institution')}</h1>
+          <p className="mt-1 text-sm text-slate-500">{tr('Join the healthcare network. Applications are reviewed before activation.')}</p>
         </div>
 
         <fieldset className="space-y-4">
-          <legend className="text-sm font-semibold text-slate-700">Institution</legend>
+          <legend className="text-sm font-semibold text-slate-700">{tr('Institution')}</legend>
           <div>
-            <label className={labelClass}>Name *</label>
+            <label className={labelClass}>{tr('Name *')}</label>
             <input name="name" value={form.name} onChange={handleChange} className={inputClass} required />
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className={labelClass}>Type</label>
+              <label className={labelClass}>{tr('Type')}</label>
               <select name="type" value={form.type} onChange={handleChange} className={inputClass}>
-                {TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+                {TYPES.map((t) => <option key={t.value} value={t.value}>{tr(t.label)}</option>)}
               </select>
             </div>
             <div>
-              <label className={labelClass}>License number *</label>
+              <label className={labelClass}>{tr('License number *')}</label>
               <input name="licenseNo" value={form.licenseNo} onChange={handleChange} className={inputClass} required />
             </div>
             <div>
-              <label className={labelClass}>Region</label>
+              <label className={labelClass}>{tr('Region')}</label>
               <input name="region" value={form.region} onChange={handleChange} className={inputClass} />
             </div>
             <div>
-              <label className={labelClass}>City</label>
+              <label className={labelClass}>{tr('City')}</label>
               <input name="city" value={form.city} onChange={handleChange} className={inputClass} />
             </div>
             <div>
-              <label className={labelClass}>Phone</label>
+              <label className={labelClass}>{tr('Phone')}</label>
               <input name="phone" value={form.phone} onChange={handleChange} className={inputClass} />
             </div>
             <div>
-              <label className={labelClass}>Contact email *</label>
+              <label className={labelClass}>{tr('Contact email *')}</label>
               <input name="contactEmail" type="email" value={form.contactEmail} onChange={handleChange}
                 className={inputClass} required />
             </div>
@@ -102,18 +104,18 @@ export default function RegisterInstitution() {
         </fieldset>
 
         <fieldset className="space-y-4">
-          <legend className="text-sm font-semibold text-slate-700">Administrator account</legend>
+          <legend className="text-sm font-semibold text-slate-700">{tr('Administrator account')}</legend>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className={labelClass}>Full name *</label>
+              <label className={labelClass}>{tr('Full name *')}</label>
               <input name="adminFullName" value={form.adminFullName} onChange={handleChange} className={inputClass} required />
             </div>
             <div>
-              <label className={labelClass}>Username *</label>
+              <label className={labelClass}>{tr('Username *')}</label>
               <input name="adminUsername" value={form.adminUsername} onChange={handleChange} className={inputClass} required />
             </div>
             <div className="sm:col-span-2">
-              <label className={labelClass}>Password * (min 8 characters)</label>
+              <label className={labelClass}>{tr('Password * (min 8 characters)')}</label>
               <input name="adminPassword" type="password" value={form.adminPassword} onChange={handleChange}
                 className={inputClass} minLength={8} required />
             </div>
@@ -121,8 +123,8 @@ export default function RegisterInstitution() {
         </fieldset>
 
         <div className="flex items-center justify-between">
-          <Link to="/login" className="text-sm text-slate-600 hover:underline">Back to sign in</Link>
-          <button type="submit" disabled={saving} className={btnPrimary}>{saving ? 'Submitting...' : 'Submit application'}</button>
+          <Link to="/login" className="text-sm text-slate-600 hover:underline">{tr('Back to sign in')}</Link>
+          <button type="submit" disabled={saving} className={btnPrimary}>{saving ? tr('Submitting...') : tr('Submit application')}</button>
         </div>
       </form>
     </div>

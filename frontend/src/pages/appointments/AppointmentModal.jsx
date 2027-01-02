@@ -1,3 +1,4 @@
+import { useI18n } from '../../i18n/useI18n'
 import { useEffect, useState } from 'react'
 import toast from 'react-hot-toast'
 import { Search, X } from 'lucide-react'
@@ -9,6 +10,7 @@ import { DURATIONS } from '../../utils/appointments'
 import { inputClass, labelClass, btnPrimary, btnGhost } from '../../utils/styles'
 
 export default function AppointmentModal({ open, onClose, onSaved, doctors, editing, initialPatient }) {
+  const { tr } = useI18n()
   const [patient, setPatient] = useState(null)
   const [query, setQuery] = useState('')
   const [results, setResults] = useState([])
@@ -72,7 +74,7 @@ export default function AppointmentModal({ open, onClose, onSaved, doctors, edit
   const handleSubmit = async (e) => {
     e.preventDefault()
     if (!patient) {
-      toast.error('Please select a patient')
+      toast.error(tr('Please select a patient'))
       return
     }
     setSaving(true)
@@ -81,13 +83,13 @@ export default function AppointmentModal({ open, onClose, onSaved, doctors, edit
         await api.put(`/appointments/${editing.id}`, {
           doctorId: Number(doctorId), scheduledAt, durationMinutes: Number(duration), reason,
         })
-        toast.success('Appointment updated')
+        toast.success(tr('Appointment updated'))
       } else {
         await api.post('/appointments', {
           patientId: patient.id, doctorId: Number(doctorId), scheduledAt,
           durationMinutes: Number(duration), reason,
         })
-        toast.success('Appointment booked')
+        toast.success(tr('Appointment booked'))
       }
       onSaved()
       onClose()
@@ -99,11 +101,11 @@ export default function AppointmentModal({ open, onClose, onSaved, doctors, edit
   }
 
   return (
-    <Modal open={open} onClose={onClose} title={editing ? 'Edit appointment' : 'Book appointment'}>
+    <Modal open={open} onClose={onClose} title={editing ? tr('Edit appointment') : tr('Book appointment')}>
       <form onSubmit={handleSubmit} className="space-y-4">
         {/* Patient */}
         <div>
-          <label className={labelClass}>Patient *</label>
+          <label className={labelClass}>{tr('Patient *')}</label>
           {patient ? (
             <div className="flex items-center justify-between rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm">
               <span>
@@ -122,7 +124,7 @@ export default function AppointmentModal({ open, onClose, onSaved, doctors, edit
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Type name, MRN or phone (min 2 characters)"
+                placeholder={tr('Type name, MRN or phone (min 2 characters)')}
                 className={`${inputClass} pl-9`}
               />
               {results.length > 0 && (
@@ -147,9 +149,9 @@ export default function AppointmentModal({ open, onClose, onSaved, doctors, edit
 
         {/* Doctor */}
         <div>
-          <label className={labelClass}>Doctor *</label>
+          <label className={labelClass}>{tr('Doctor *')}</label>
           <select value={doctorId} onChange={(e) => setDoctorId(e.target.value)} className={inputClass} required>
-            <option value="">Select doctor</option>
+            <option value="">{tr('Select doctor')}</option>
             {doctors.map((d) => <option key={d.id} value={d.id}>{d.fullName}</option>)}
           </select>
         </div>
@@ -157,7 +159,7 @@ export default function AppointmentModal({ open, onClose, onSaved, doctors, edit
         {/* Date, time and duration */}
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className={labelClass}>Date and time *</label>
+            <label className={labelClass}>{tr('Date and time *')}</label>
             <input
               type="datetime-local"
               step="300"
@@ -169,18 +171,18 @@ export default function AppointmentModal({ open, onClose, onSaved, doctors, edit
             />
           </div>
           <div>
-            <label className={labelClass}>Duration *</label>
+            <label className={labelClass}>{tr('Duration *')}</label>
             <select value={duration} onChange={(e) => setDuration(Number(e.target.value))} className={inputClass}>
-              {durations.map((d) => <option key={d} value={d}>{d} minutes</option>)}
+              {durations.map((d) => <option key={d} value={d}>{tr('{d} minutes', { d })}</option>)}
             </select>
           </div>
         </div>
 
         {doctorId && day.length === 10 && (
           <div className="rounded-lg bg-slate-50 p-3 text-xs text-slate-600">
-            <p className="font-medium text-slate-700">Doctor's booked times on {dateOf(scheduledAt)}</p>
+            <p className="font-medium text-slate-700">{tr('Doctor\'s booked times on {value}', { value: dateOf(scheduledAt) })}</p>
             {busy.length === 0 ? (
-              <p className="mt-1">No appointments booked on this day.</p>
+              <p className="mt-1">{tr('No appointments booked on this day.')}</p>
             ) : (
               <div className="mt-2 flex flex-wrap gap-2">
                 {busy.map((b) => (
@@ -194,15 +196,15 @@ export default function AppointmentModal({ open, onClose, onSaved, doctors, edit
         )}
 
         <div>
-          <label className={labelClass}>Reason for visit</label>
+          <label className={labelClass}>{tr('Reason for visit')}</label>
           <input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={200}
-            className={inputClass} placeholder="e.g. Follow-up, fever, check-up" />
+            className={inputClass} placeholder={tr('e.g. Follow-up, fever, check-up')} />
         </div>
 
         <div className="flex justify-end gap-2 pt-2">
-          <button type="button" onClick={onClose} className={btnGhost}>Cancel</button>
+          <button type="button" onClick={onClose} className={btnGhost}>{tr('Cancel')}</button>
           <button type="submit" disabled={saving} className={btnPrimary}>
-            {saving ? 'Saving...' : editing ? 'Save changes' : 'Book appointment'}
+            {saving ? tr('Saving...') : editing ? tr('Save changes') : tr('Book appointment')}
           </button>
         </div>
       </form>

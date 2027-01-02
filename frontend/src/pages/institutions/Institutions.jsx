@@ -1,3 +1,4 @@
+import { useI18n } from '../../i18n/useI18n'
 import { useEffect, useMemo, useState } from 'react'
 import toast from 'react-hot-toast'
 import { Check, Plus, Pencil, Power, Search, X } from 'lucide-react'
@@ -16,6 +17,7 @@ const typeLabel = (v) => TYPES.find((t) => t.value === v)?.label || v || '-'
 const EMPTY = { name: '', type: 'HOSPITAL', region: '', city: '', phone: '', licenseNo: '', contactEmail: '', consultationFee: 0 }
 
 export default function Institutions() {
+  const { tr } = useI18n()
   const [items, setItems] = useState([])
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
@@ -28,7 +30,7 @@ export default function Institutions() {
       const { data } = await api.get('/institutions')
       setItems(data)
     } catch (err) {
-      toast.error(getErrorMessage(err, 'Failed to load institutions'))
+      toast.error(getErrorMessage(err, tr('Failed to load institutions')))
     } finally {
       setLoading(false)
     }
@@ -61,10 +63,10 @@ export default function Institutions() {
     try {
       if (modal.editing) {
         await api.put(`/institutions/${modal.editing.id}`, { ...form, consultationFee: Number(form.consultationFee) || 0 })
-        toast.success('Institution updated')
+        toast.success(tr('Institution updated'))
       } else {
         await api.post('/institutions', { ...form, consultationFee: Number(form.consultationFee) || 0 })
-        toast.success('Institution created')
+        toast.success(tr('Institution created'))
       }
       close()
       load()
@@ -76,10 +78,10 @@ export default function Institutions() {
   }
 
   const decide = async (i, action) => {
-    if (!window.confirm(`${action === 'approve' ? 'Approve' : 'Reject'} "${i.name}"?`)) return
+    if (!window.confirm(tr(action === 'approve' ? 'Approve {name}?' : 'Reject {name}?', { name: i.name }))) return
     try {
       await api.post(`/institutions/${i.id}/${action}`)
-      toast.success(action === 'approve' ? 'Institution approved' : 'Application rejected')
+      toast.success(action === 'approve' ? tr('Institution approved') : tr('Application rejected'))
       load()
     } catch (err) {
       toast.error(getErrorMessage(err))
@@ -87,10 +89,10 @@ export default function Institutions() {
   }
 
   const toggleActive = async (i) => {
-    if (!window.confirm(`${i.active ? 'Deactivate' : 'Activate'} "${i.name}"?`)) return
+    if (!window.confirm(tr(i.active ? 'Deactivate {name}?' : 'Activate {name}?', { name: i.name }))) return
     try {
       await api.patch(`/institutions/${i.id}/active`, null, { params: { value: !i.active } })
-      toast.success(i.active ? 'Institution deactivated' : 'Institution activated')
+      toast.success(i.active ? tr('Institution deactivated') : tr('Institution activated'))
       load()
     } catch (err) {
       toast.error(getErrorMessage(err))
@@ -100,8 +102,8 @@ export default function Institutions() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold text-slate-800">Institutions</h1>
-        <button onClick={openCreate} className={btnPrimary}><Plus size={16} /> New institution</button>
+        <h1 className="text-2xl font-semibold text-slate-800">{tr('Institutions')}</h1>
+        <button onClick={openCreate} className={btnPrimary}><Plus size={16} />{' '}{tr('New institution')}</button>
       </div>
 
       <div className="relative max-w-sm">
@@ -109,7 +111,7 @@ export default function Institutions() {
         <input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search by name, city, license..."
+          placeholder={tr('Search by name, city, license...')}
           className={`${inputClass} pl-9`}
         />
       </div>
@@ -118,55 +120,55 @@ export default function Institutions() {
         <table className="min-w-full text-sm">
           <thead className="bg-slate-50 text-left text-slate-600">
             <tr>
-              <th className="px-4 py-3">Name</th>
-              <th className="px-4 py-3">Type</th>
-              <th className="px-4 py-3">Location</th>
-              <th className="px-4 py-3">Phone</th>
-              <th className="px-4 py-3">License</th>
-              <th className="px-4 py-3">Status</th>
-              <th className="px-4 py-3 text-right">Actions</th>
+              <th className="px-4 py-3">{tr('Name')}</th>
+              <th className="px-4 py-3">{tr('Type')}</th>
+              <th className="px-4 py-3">{tr('Location')}</th>
+              <th className="px-4 py-3">{tr('Phone')}</th>
+              <th className="px-4 py-3">{tr('License')}</th>
+              <th className="px-4 py-3">{tr('Status')}</th>
+              <th className="px-4 py-3 text-right">{tr('Actions')}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
-            {loading && <tr><td colSpan="7" className="px-4 py-6 text-center text-slate-500">Loading...</td></tr>}
+            {loading && <tr><td colSpan="7" className="px-4 py-6 text-center text-slate-500">{tr('Loading...')}</td></tr>}
             {!loading && filtered.length === 0 && (
-              <tr><td colSpan="7" className="px-4 py-6 text-center text-slate-500">No institutions found</td></tr>
+              <tr><td colSpan="7" className="px-4 py-6 text-center text-slate-500">{tr('No institutions found')}</td></tr>
             )}
             {filtered.map((i) => (
               <tr key={i.id} className="hover:bg-slate-50">
                 <td className="px-4 py-3 font-medium text-slate-800">{i.name}</td>
-                <td className="px-4 py-3">{typeLabel(i.type)}</td>
+                <td className="px-4 py-3">{tr(typeLabel(i.type))}</td>
                 <td className="px-4 py-3">{[i.city, i.region].filter(Boolean).join(', ') || '-'}</td>
                 <td className="px-4 py-3">{i.phone || '-'}</td>
                 <td className="px-4 py-3">{i.licenseNo || '-'}</td>
                 <td className="px-4 py-3">
                   {i.status === 'PENDING' ? (
-                    <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-700">Awaiting approval</span>
+                    <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-700">{tr('Awaiting approval')}</span>
                   ) : i.status === 'REJECTED' ? (
-                    <span className="rounded-full bg-slate-200 px-2 py-0.5 text-xs font-medium text-slate-700">Rejected</span>
+                    <span className="rounded-full bg-slate-200 px-2 py-0.5 text-xs font-medium text-slate-700">{tr('Rejected')}</span>
                   ) : (
                     <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${
                       i.active ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
-                      {i.active ? 'Active' : 'Inactive'}
+                      {i.active ? tr('Active') : tr('Inactive')}
                     </span>
                   )}
                 </td>
                 <td className="px-4 py-3">
                   <div className="flex justify-end gap-1">
                     {i.status !== 'APPROVED' && (
-                      <button onClick={() => decide(i, 'approve')} title="Approve" className="rounded p-2 text-green-700 hover:bg-green-50">
+                      <button onClick={() => decide(i, 'approve')} title={tr('Approve')} className="rounded p-2 text-green-700 hover:bg-green-50">
                         <Check size={16} />
                       </button>
                     )}
                     {i.status === 'PENDING' && (
-                      <button onClick={() => decide(i, 'reject')} title="Reject" className="rounded p-2 text-red-600 hover:bg-red-50">
+                      <button onClick={() => decide(i, 'reject')} title={tr('Reject')} className="rounded p-2 text-red-600 hover:bg-red-50">
                         <X size={16} />
                       </button>
                     )}
-                    <button onClick={() => openEdit(i)} title="Edit" className="rounded p-2 text-slate-600 hover:bg-slate-100">
+                    <button onClick={() => openEdit(i)} title={tr('Edit')} className="rounded p-2 text-slate-600 hover:bg-slate-100">
                       <Pencil size={16} />
                     </button>
-                    <button onClick={() => toggleActive(i)} title={i.active ? 'Deactivate' : 'Activate'}
+                    <button onClick={() => toggleActive(i)} title={i.active ? tr('Deactivate') : tr('Activate')}
                       className="rounded p-2 text-slate-600 hover:bg-slate-100">
                       <Power size={16} />
                     </button>
@@ -178,47 +180,47 @@ export default function Institutions() {
         </table>
       </div>
 
-      <Modal open={modal.open} onClose={close} title={modal.editing ? 'Edit institution' : 'New institution'}>
+      <Modal open={modal.open} onClose={close} title={modal.editing ? tr('Edit institution') : tr('New institution')}>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className={labelClass}>Name *</label>
+            <label className={labelClass}>{tr('Name *')}</label>
             <input name="name" value={form.name} onChange={handleChange} className={inputClass} required />
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className={labelClass}>Type</label>
+              <label className={labelClass}>{tr('Type')}</label>
               <select name="type" value={form.type} onChange={handleChange} className={inputClass}>
-                {TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+                {TYPES.map((t) => <option key={t.value} value={t.value}>{tr(t.label)}</option>)}
               </select>
             </div>
             <div>
-              <label className={labelClass}>License number</label>
+              <label className={labelClass}>{tr('License number')}</label>
               <input name="licenseNo" value={form.licenseNo} onChange={handleChange} className={inputClass} />
             </div>
             <div>
-              <label className={labelClass}>Region</label>
+              <label className={labelClass}>{tr('Region')}</label>
               <input name="region" value={form.region} onChange={handleChange} className={inputClass} />
             </div>
             <div>
-              <label className={labelClass}>City</label>
+              <label className={labelClass}>{tr('City')}</label>
               <input name="city" value={form.city} onChange={handleChange} className={inputClass} />
             </div>
             <div>
-              <label className={labelClass}>Phone</label>
+              <label className={labelClass}>{tr('Phone')}</label>
               <input name="phone" value={form.phone} onChange={handleChange} className={inputClass} />
             </div>
             <div>
-              <label className={labelClass}>Contact email</label>
+              <label className={labelClass}>{tr('Contact email')}</label>
               <input name="contactEmail" type="email" value={form.contactEmail} onChange={handleChange} className={inputClass} />
             </div>
             <div>
-              <label className={labelClass}>Consultation fee (ETB)</label>
+              <label className={labelClass}>{tr('Consultation fee (ETB)')}</label>
               <input name="consultationFee" type="number" min="0" step="0.01" value={form.consultationFee} onChange={handleChange} className={inputClass} />
             </div>
           </div>
           <div className="flex justify-end gap-2 pt-2">
-            <button type="button" onClick={close} className={btnGhost}>Cancel</button>
-            <button type="submit" disabled={saving} className={btnPrimary}>{saving ? 'Saving...' : 'Save'}</button>
+            <button type="button" onClick={close} className={btnGhost}>{tr('Cancel')}</button>
+            <button type="submit" disabled={saving} className={btnPrimary}>{saving ? tr('Saving...') : tr('Save')}</button>
           </div>
         </form>
       </Modal>

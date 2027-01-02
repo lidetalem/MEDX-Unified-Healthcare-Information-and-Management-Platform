@@ -1,3 +1,4 @@
+import { useI18n } from '../i18n/useI18n'
 import {
   LayoutDashboard, Building2, Users, HeartPulse, Stethoscope, CalendarDays,
   ClipboardList, FlaskConical, ListChecks, Pill, Package, Tablets, Ticket, Send, Receipt,
@@ -37,6 +38,7 @@ const MENU = [
 ]
 
 export default function Sidebar({ open, onClose }) {
+  const { tr } = useI18n()
   const { user } = useAuth()
 
   // Filter menu items according to user roles
@@ -56,18 +58,16 @@ export default function Sidebar({ open, onClose }) {
 
       {/* Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 w-64 shrink-0 bg-slate-900 text-slate-100 transition-transform
+        className={`app-sidebar fixed inset-y-0 left-0 z-40 flex w-64 shrink-0 flex-col bg-slate-900 text-slate-100 transition-transform
           lg:static lg:translate-x-0
           ${open ? 'translate-x-0' : '-translate-x-full'}`}
       >
         {/* Logo / Brand */}
-        <div className="flex h-16 items-center gap-2 px-6 text-lg font-semibold">
-          <HeartPulse className="text-blue-400" size={22} />
-          MedNexus
-        </div>
+        <div className="flex h-16 shrink-0 items-center gap-2 px-6 text-lg font-semibold">
+          <HeartPulse className="text-blue-400" size={22} />{tr('MedNexus')}</div>
 
         {/* Navigation menu */}
-        <nav className="mt-2 space-y-1 px-3">
+        <nav className="mt-2 min-h-0 flex-1 space-y-1 overflow-y-auto px-3 pb-4">
           {items.map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
@@ -83,7 +83,7 @@ export default function Sidebar({ open, onClose }) {
               }
             >
               <Icon size={18} />
-              {label}
+              {tr(label)}
             </NavLink>
           ))}
         </nav>

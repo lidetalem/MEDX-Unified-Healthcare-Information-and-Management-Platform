@@ -1,1 +1,89 @@
 @import "tailwindcss";
+
+/* Latin text keeps the system font; Ethiopic falls through to Noto Sans Ethiopic. */
+@theme {
+  --font-sans: ui-sans-serif, system-ui, 'Noto Sans Ethiopic', 'Nyala', sans-serif;
+}
+
+:root {
+  color-scheme: light;
+  --toast-bg: #ffffff;
+  --toast-text: #1e293b;
+}
+
+html[lang='am'] body { line-height: 1.6; }
+html[lang='am'] .uppercase { letter-spacing: normal; }
+
+:focus-visible { outline: 2px solid #3b82f6; outline-offset: 2px; }
+
+/* Cards: a hairline edge and a soft lift */
+.rounded-2xl.bg-white.shadow-sm,
+.rounded-xl.bg-white.shadow-sm {
+  box-shadow: 0 0 0 1px rgb(15 23 42 / 0.06), 0 1px 2px rgb(15 23 42 / 0.05), 0 6px 16px -10px rgb(15 23 42 / 0.15);
+}
+a.rounded-2xl.bg-white:hover {
+  box-shadow: 0 0 0 1px rgb(37 99 235 / 0.35), 0 8px 20px -12px rgb(15 23 42 / 0.25);
+}
+
+/* Dark theme: the palette the components already use is re-pointed here */
+.dark {
+  color-scheme: dark;
+  --toast-bg: #1d2940;
+  --toast-text: #e8edf7;
+
+  --color-slate-50: #1b263b;
+  --color-slate-100: #222e47;
+  --color-slate-200: #2a3752;
+  --color-slate-300: #3a4968;
+  --color-slate-400: #8794ad;
+  --color-slate-500: #9dabc3;
+  --color-slate-600: #bac5d9;
+  --color-slate-700: #d2daea;
+  --color-slate-800: #e8edf7;
+  --color-slate-900: #f5f7fc;
+
+  --color-blue-50: #16264a;
+  --color-blue-100: #1c315e;
+  --color-blue-300: #3c5c96;
+  --color-red-50: #33191f;
+  --color-red-100: #4a2029;
+  --color-green-50: #102a1f;
+  --color-green-100: #133a29;
+  --color-amber-50: #2c2312;
+  --color-amber-100: #3f3013;
+  --color-amber-200: #5c4618;
+  --color-indigo-100: #282c5e;
+}
+
+.dark body { background: #0b111f; color: #e8edf7; }
+.dark .h-screen.bg-slate-100,
+.dark .min-h-screen.bg-slate-100 { background-color: #0b111f; }
+
+.dark .bg-white { background-color: #141d30; }
+.dark .bg-white.hover\:bg-slate-50:hover { background-color: #1b263b; }
+.dark input.bg-white, .dark select.bg-white, .dark textarea.bg-white { background-color: #0f1728; }
+.dark input:disabled, .dark select:disabled, .dark textarea:disabled { background-color: #1b263b; }
+
+.dark .text-blue-600, .dark .text-blue-700, .dark .text-blue-800 { color: #8db6ff; }
+.dark .text-red-600, .dark .text-red-700 { color: #ff9f9f; }
+.dark .text-green-600, .dark .text-green-700 { color: #7fe0aa; }
+.dark .text-amber-600, .dark .text-amber-700, .dark .text-amber-800 { color: #f4c56c; }
+.dark .text-amber-900 { color: #fbe2ab; }
+.dark .text-indigo-700 { color: #b7bcff; }
+
+.dark .rounded-2xl.bg-white,
+.dark .rounded-xl.bg-white { box-shadow: 0 0 0 1px #26334f, 0 10px 24px -16px rgb(0 0 0 / 0.8); }
+.dark a.rounded-2xl.bg-white:hover { box-shadow: 0 0 0 1px #4d74b8; }
+
+/* The sidebar is dark in both themes, so it keeps its own fixed shades */
+.app-sidebar {
+  --color-slate-100: #f1f5f9;
+  --color-slate-300: #cbd5e1;
+  --color-slate-800: #1e293b;
+  --color-slate-900: #0f172a;
+}
+.dark .app-sidebar { border-right: 1px solid #222e47; --color-slate-900: #101829; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

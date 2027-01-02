@@ -1,3 +1,4 @@
+import { useI18n } from '../../i18n/useI18n'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import toast from 'react-hot-toast'
@@ -14,6 +15,7 @@ import { inputClass, btnGhost } from '../../utils/styles'
 const PAGE_SIZE = 15
 
 export default function LabOrders() {
+  const { tr } = useI18n()
   const { user } = useAuth()
   const isTech = user.role === 'LAB_TECHNICIAN'
   const canCollect = isTech || user.role === 'NURSE'
@@ -36,7 +38,7 @@ export default function LabOrders() {
       const { data } = await api.get('/lab/orders', { params })
       setData(data)
     } catch (err) {
-      toast.error(getErrorMessage(err, 'Failed to load lab orders'))
+      toast.error(getErrorMessage(err, tr('Failed to load lab orders')))
     } finally {
       setLoading(false)
     }
@@ -47,7 +49,7 @@ export default function LabOrders() {
   const collect = async (o) => {
     try {
       await api.post(`/lab/orders/${o.id}/collect`)
-      toast.success('Sample marked as collected')
+      toast.success(tr('Sample marked as collected'))
       load()
     } catch (err) {
       toast.error(getErrorMessage(err))
@@ -58,7 +60,7 @@ export default function LabOrders() {
     setSaving(true)
     try {
       await api.post(`/lab/orders/${cancelTarget.id}/cancel`, { reason: cancelReason })
-      toast.success('Order cancelled')
+      toast.success(tr('Order cancelled'))
       setCancelTarget(null)
       setCancelReason('')
       load()
@@ -72,13 +74,13 @@ export default function LabOrders() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold text-slate-800">Laboratory</h1>
+        <h1 className="text-2xl font-semibold text-slate-800">{tr('Laboratory')}</h1>
         <select value={filter} onChange={(e) => { setFilter(e.target.value); setPage(0) }}
           className={`${inputClass} max-w-[12rem]`}>
-          <option value="PENDING">Pending</option>
-          <option value="COMPLETED">Completed</option>
-          <option value="CANCELLED">Cancelled</option>
-          <option value="">All</option>
+          <option value="PENDING">{tr('Pending')}</option>
+          <option value="COMPLETED">{tr('Completed')}</option>
+          <option value="CANCELLED">{tr('Cancelled')}</option>
+          <option value="">{tr('All')}</option>
         </select>
       </div>
 
@@ -86,18 +88,18 @@ export default function LabOrders() {
         <table className="min-w-full text-sm">
           <thead className="bg-slate-50 text-left text-slate-600">
             <tr>
-              <th className="px-4 py-3">Ordered</th>
-              <th className="px-4 py-3">Patient</th>
-              <th className="px-4 py-3">Test</th>
-              <th className="px-4 py-3">Result</th>
-              <th className="px-4 py-3">Status</th>
-              <th className="px-4 py-3 text-right">Actions</th>
+              <th className="px-4 py-3">{tr('Ordered')}</th>
+              <th className="px-4 py-3">{tr('Patient')}</th>
+              <th className="px-4 py-3">{tr('Test')}</th>
+              <th className="px-4 py-3">{tr('Result')}</th>
+              <th className="px-4 py-3">{tr('Status')}</th>
+              <th className="px-4 py-3 text-right">{tr('Actions')}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
-            {loading && <tr><td colSpan="6" className="px-4 py-6 text-center text-slate-500">Loading...</td></tr>}
+            {loading && <tr><td colSpan="6" className="px-4 py-6 text-center text-slate-500">{tr('Loading...')}</td></tr>}
             {!loading && data.content.length === 0 && (
-              <tr><td colSpan="6" className="px-4 py-6 text-center text-slate-500">No lab orders found</td></tr>
+              <tr><td colSpan="6" className="px-4 py-6 text-center text-slate-500">{tr('No lab orders found')}</td></tr>
             )}
             {!loading && data.content.map((o) => {
               const pending = o.status === 'ORDERED' || o.status === 'SAMPLE_COLLECTED'
@@ -106,7 +108,7 @@ export default function LabOrders() {
                 <tr key={o.id} className="hover:bg-slate-50">
                   <td className="whitespace-nowrap px-4 py-3">
                     <span className="text-slate-800">{dateOf(o.orderedAt)} {timeOf(o.orderedAt)}</span>
-                    <span className="block text-xs text-slate-500">by {o.orderedByName}</span>
+                    <span className="block text-xs text-slate-500">{tr('by {orderedByName}', { orderedByName: o.orderedByName })}</span>
                   </td>
                   <td className="px-4 py-3">
                     <Link to={`/patients/${o.patientId}`} className="font-medium text-blue-700 hover:underline">
@@ -117,9 +119,7 @@ export default function LabOrders() {
                   <td className="px-4 py-3">
                     <span className="font-medium text-slate-800">{o.testName}</span>
                     {o.priority === 'URGENT' && (
-                      <span className="ml-2 rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700">
-                        Urgent
-                      </span>
+                      <span className="ml-2 rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700">{tr('Urgent')}</span>
                     )}
                     {o.clinicalNote && <span className="block text-xs text-slate-500">{o.clinicalNote}</span>}
                   </td>
@@ -129,7 +129,7 @@ export default function LabOrders() {
                         {formatResult(o.result)}
                         {o.result.flag && (
                           <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${FLAG[o.result.flag].cls}`}>
-                            {FLAG[o.result.flag].label}
+                            {tr(FLAG[o.result.flag].label)}
                           </span>
                         )}
                       </span>
@@ -137,31 +137,31 @@ export default function LabOrders() {
                   </td>
                   <td className="px-4 py-3">
                     <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${ORDER_STATUS[o.status].cls}`}>
-                      {ORDER_STATUS[o.status].label}
+                      {tr(ORDER_STATUS[o.status].label)}
                     </span>
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex justify-end gap-1">
                       {canCollect && o.status === 'ORDERED' && (
-                        <button title="Mark sample collected" className="rounded p-2 text-slate-600 hover:bg-slate-100"
+                        <button title={tr('Mark sample collected')} className="rounded p-2 text-slate-600 hover:bg-slate-100"
                           onClick={() => collect(o)}>
                           <Droplet size={16} />
                         </button>
                       )}
                       {isTech && pending && (
-                        <button title="Enter result" className="rounded p-2 text-blue-700 hover:bg-blue-50"
+                        <button title={tr('Enter result')} className="rounded p-2 text-blue-700 hover:bg-blue-50"
                           onClick={() => setResultModal({ order: o, mode: 'enter' })}>
                           <ClipboardCheck size={16} />
                         </button>
                       )}
                       {o.status === 'COMPLETED' && (
-                        <button title="View result" className="rounded p-2 text-slate-600 hover:bg-slate-100"
+                        <button title={tr('View result')} className="rounded p-2 text-slate-600 hover:bg-slate-100"
                           onClick={() => setResultModal({ order: o, mode: 'view' })}>
                           <Eye size={16} />
                         </button>
                       )}
                       {canCancel && (
-                        <button title="Cancel order" className="rounded p-2 text-red-600 hover:bg-red-50"
+                        <button title={tr('Cancel order')} className="rounded p-2 text-red-600 hover:bg-red-50"
                           onClick={() => { setCancelTarget(o); setCancelReason('') }}>
                           <Ban size={16} />
                         </button>
@@ -176,14 +176,12 @@ export default function LabOrders() {
       </div>
 
       <div className="flex items-center justify-between text-sm text-slate-600">
-        <span>{data.totalElements} order{data.totalElements === 1 ? '' : 's'}</span>
+        <span>{tr('{totalElements} order', { totalElements: data.totalElements })}{data.totalElements === 1 ? '' : tr('s')}</span>
         <div className="flex items-center gap-2">
           <button className={btnGhost} disabled={page === 0} onClick={() => setPage(page - 1)}>
-            <ChevronLeft size={16} /> Prev
-          </button>
-          <span>Page {data.totalPages === 0 ? 0 : page + 1} of {data.totalPages}</span>
-          <button className={btnGhost} disabled={page + 1 >= data.totalPages} onClick={() => setPage(page + 1)}>
-            Next <ChevronRight size={16} />
+            <ChevronLeft size={16} />{' '}{tr('Prev')}</button>
+          <span>{tr('Page')}{' '}{data.totalPages === 0 ? 0 : page + 1}{' '}{tr('of {totalPages}', { totalPages: data.totalPages })}</span>
+          <button className={btnGhost} disabled={page + 1 >= data.totalPages} onClick={() => setPage(page + 1)}>{tr('Next')}{' '}<ChevronRight size={16} />
           </button>
         </div>
       </div>
@@ -195,18 +193,16 @@ export default function LabOrders() {
         onSaved={load}
       />
 
-      <Modal open={!!cancelTarget} onClose={() => setCancelTarget(null)} title="Cancel lab order">
-        <p className="text-sm text-slate-600">
-          Cancel <span className="font-medium">{cancelTarget?.testName}</span> for{' '}
-          <span className="font-medium">{cancelTarget?.patientName}</span>?
+      <Modal open={!!cancelTarget} onClose={() => setCancelTarget(null)} title={tr('Cancel lab order')}>
+        <p className="text-sm text-slate-600">{tr('Cancel')}{' '}<span className="font-medium">{cancelTarget?.testName}</span>{' '}{tr('for')}{' '}<span className="font-medium">{cancelTarget?.patientName}</span>?
         </p>
         <textarea value={cancelReason} onChange={(e) => setCancelReason(e.target.value)}
-          maxLength={200} rows={3} placeholder="Reason (optional)" className={`${inputClass} mt-3`} />
+          maxLength={200} rows={3} placeholder={tr('Reason (optional)')} className={`${inputClass} mt-3`} />
         <div className="mt-4 flex justify-end gap-2">
-          <button className={btnGhost} onClick={() => setCancelTarget(null)}>Keep order</button>
+          <button className={btnGhost} onClick={() => setCancelTarget(null)}>{tr('Keep order')}</button>
           <button disabled={saving} onClick={cancel}
             className="inline-flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-60">
-            {saving ? 'Cancelling...' : 'Cancel order'}
+            {saving ? tr('Cancelling...') : tr('Cancel order')}
           </button>
         </div>
       </Modal>

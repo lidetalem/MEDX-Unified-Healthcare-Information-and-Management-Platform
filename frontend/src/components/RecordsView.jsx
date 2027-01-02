@@ -1,10 +1,12 @@
+import { useI18n } from '../i18n/useI18n'
 import { dateTime } from '../utils/format'
 import { FLAG } from '../utils/lab'
 
 function Section({ title, children, empty, count }) {
+  const { tr } = useI18n()
   return (
     <div>
-      <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">{title} ({count})</h3>
+      <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">{tr(title)} ({count})</h3>
       {count === 0 ? <p className="text-sm text-slate-500">{empty}</p> : children}
     </div>
   )
@@ -12,17 +14,18 @@ function Section({ title, children, empty, count }) {
 
 /** Read-only medical history from several institutions (RecordsResponse from the API). */
 export default function RecordsView({ records }) {
+  const { tr } = useI18n()
   const has = (s) => records.scopes.includes(s)
   return (
     <div className="space-y-6 text-sm">
       {has('DIAGNOSES') && (
-        <Section title="Consultations" count={records.encounters.length} empty="No consultations.">
+        <Section title={tr('Consultations')} count={records.encounters.length} empty={tr('No consultations.')}>
           <ul className="divide-y divide-slate-100">
             {records.encounters.map((e) => (
               <li key={e.id} className="py-2">
                 <span className="font-medium text-slate-800">{e.visitDate?.slice(0, 10)}</span>
                 <span className="ml-2 text-slate-500">{e.institutionName}{e.doctorName ? `, ${e.doctorName}` : ''}</span>
-                <p className="text-slate-700">{e.diagnosis || e.chiefComplaint || 'No diagnosis recorded'}</p>
+                <p className="text-slate-700">{e.diagnosis || e.chiefComplaint || tr('No diagnosis recorded')}</p>
                 {e.notes && <p className="text-xs text-slate-500">{e.notes}</p>}
               </li>
             ))}
@@ -30,7 +33,7 @@ export default function RecordsView({ records }) {
         </Section>
       )}
       {has('LAB_RESULTS') && (
-        <Section title="Laboratory results" count={records.labResults.length} empty="No results.">
+        <Section title={tr('Laboratory results')} count={records.labResults.length} empty={tr('No results.')}>
           <ul className="divide-y divide-slate-100">
             {records.labResults.map((l, i) => (
               <li key={i} className="flex flex-wrap items-center justify-between gap-2 py-2">
@@ -38,7 +41,7 @@ export default function RecordsView({ records }) {
                   <span className="ml-2 text-xs text-slate-500">{l.institutionName}, {l.resultedAt?.slice(0, 10)}</span></span>
                 <span className="flex items-center gap-2">
                   <span className="font-medium">{l.value}{l.unit ? ` ${l.unit}` : ''}</span>
-                  {l.flag && FLAG[l.flag] && <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${FLAG[l.flag].cls}`}>{FLAG[l.flag].label}</span>}
+                  {l.flag && FLAG[l.flag] && <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${FLAG[l.flag].cls}`}>{tr(FLAG[l.flag].label)}</span>}
                 </span>
               </li>
             ))}
@@ -46,7 +49,7 @@ export default function RecordsView({ records }) {
         </Section>
       )}
       {has('PRESCRIPTIONS') && (
-        <Section title="Prescriptions" count={records.prescriptions.length} empty="No prescriptions.">
+        <Section title={tr('Prescriptions')} count={records.prescriptions.length} empty={tr('No prescriptions.')}>
           <ul className="divide-y divide-slate-100">
             {records.prescriptions.map((p, i) => (
               <li key={i} className="py-2">
@@ -58,12 +61,12 @@ export default function RecordsView({ records }) {
         </Section>
       )}
       {records.invoices.length > 0 && (
-        <Section title="Invoices" count={records.invoices.length} empty="">
+        <Section title={tr('Invoices')} count={records.invoices.length} empty="">
           <ul className="divide-y divide-slate-100">
             {records.invoices.map((i, k) => (
               <li key={k} className="flex flex-wrap items-center justify-between gap-2 py-2">
                 <span>{i.invoiceNo} <span className="text-xs text-slate-500">{i.institutionName}, {dateTime(i.createdAt)}</span></span>
-                <span>{Number(i.paid).toFixed(2)} / {Number(i.total).toFixed(2)} ETB - {i.status}</span>
+                <span>{tr('{value} / {value2} ETB - {status}', { value: Number(i.paid).toFixed(2), value2: Number(i.total).toFixed(2), status: tr(i.status) })}</span>
               </li>
             ))}
           </ul>

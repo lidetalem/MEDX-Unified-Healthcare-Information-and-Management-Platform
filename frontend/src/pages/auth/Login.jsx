@@ -1,3 +1,5 @@
+import Preferences from '../../components/Preferences'
+import { useI18n } from '../../i18n/useI18n'
 import { useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
@@ -9,6 +11,7 @@ import { getErrorMessage } from '../../utils/errors'
 import { inputClass, labelClass, btnPrimary } from '../../utils/styles'
 
 export default function Login() {
+  const { tr } = useI18n()
   const { login, isAuthenticated } = useAuth()
   const navigate = useNavigate()
   const [form, setForm] = useState({ username: '', password: '' })
@@ -25,10 +28,10 @@ export default function Login() {
     try {
       const { data } = await api.post('/auth/login', form)
       login(data.token, data.user)
-      toast.success(`Welcome, ${data.user.fullName}`)
+      toast.success(tr('Welcome, {fullName}', { fullName: data.user.fullName }))
       navigate('/dashboard', { replace: true })
     } catch (err) {
-      toast.error(getErrorMessage(err, 'Login failed'))
+      toast.error(getErrorMessage(err, tr('Login failed')))
     } finally {
       setLoading(false)
     }
@@ -36,6 +39,7 @@ export default function Login() {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-slate-100 p-4">
+      <Preferences floating />
       <motion.div
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
@@ -43,30 +47,28 @@ export default function Login() {
       >
         <div className="hidden flex-col justify-center bg-blue-600 p-8 text-white md:flex">
           <HeartPulse size={40} />
-          <h1 className="mt-4 text-3xl font-semibold">MedNexus</h1>
-          <p className="mt-2 text-sm text-blue-100">
-            Healthcare information management for your institution.
-          </p>
+          <h1 className="mt-4 text-3xl font-semibold">{tr('MedNexus')}</h1>
+          <p className="mt-2 text-sm text-blue-100">{tr('Healthcare information management for your institution.')}</p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4 p-8">
-          <h2 className="text-xl font-semibold text-slate-800">Sign in</h2>
+          <h2 className="text-xl font-semibold text-slate-800">{tr('Sign in')}</h2>
 
           <div>
-            <label className={labelClass}>Username</label>
+            <label className={labelClass}>{tr('Username')}</label>
             <input
               name="username"
               value={form.username}
               onChange={handleChange}
               className={inputClass}
-              placeholder="Enter username"
+              placeholder={tr('Enter username')}
               autoComplete="username"
               required
             />
           </div>
 
           <div>
-            <label className={labelClass}>Password</label>
+            <label className={labelClass}>{tr('Password')}</label>
             <div className="relative">
               <input
                 name="password"
@@ -74,7 +76,7 @@ export default function Login() {
                 value={form.password}
                 onChange={handleChange}
                 className={`${inputClass} pr-10`}
-                placeholder="Enter password"
+                placeholder={tr('Enter password')}
                 autoComplete="current-password"
                 required
               />
@@ -89,12 +91,12 @@ export default function Login() {
           </div>
 
           <button type="submit" disabled={loading} className={`${btnPrimary} w-full justify-center`}>
-            <LogIn size={16} /> {loading ? 'Signing in...' : 'Sign in'}
+            <LogIn size={16} /> {loading ? tr('Signing in...') : tr('Sign in')}
           </button>
 
           <div className="space-y-1 border-t border-slate-100 pt-4 text-center text-sm text-slate-600">
-            <p>Patient? <Link to="/activate" className="text-blue-700 hover:underline">Activate your account</Link></p>
-            <p>Hospital or clinic? <Link to="/register-institution" className="text-blue-700 hover:underline">Register your institution</Link></p>
+            <p>{tr('Patient?')}{' '}<Link to="/activate" className="text-blue-700 hover:underline">{tr('Activate your account')}</Link></p>
+            <p>{tr('Hospital or clinic?')}{' '}<Link to="/register-institution" className="text-blue-700 hover:underline">{tr('Register your institution')}</Link></p>
           </div>
         </form>
       </motion.div>

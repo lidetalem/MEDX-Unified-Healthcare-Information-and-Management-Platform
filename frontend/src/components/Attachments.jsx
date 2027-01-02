@@ -1,3 +1,4 @@
+import { useI18n } from '../i18n/useI18n'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import toast from 'react-hot-toast'
@@ -16,6 +17,7 @@ const saveAs = (url, name) => {
 
 /** Lists the files of a lab order. Uploading is shown only when canUpload is true. */
 export default function Attachments({ ownerType, ownerId, canUpload = false, canDelete = false, onChange }) {
+  const { tr } = useI18n()
   const [files, setFiles] = useState([])
   const [uploading, setUploading] = useState(false)
   const [preview, setPreview] = useState(null)
@@ -36,10 +38,10 @@ export default function Attachments({ ownerType, ownerId, canUpload = false, can
     setUploading(true)
     try {
       await api.post('/attachments', form, { params: { ownerType, ownerId } })
-      toast.success('File uploaded')
+      toast.success(tr('File uploaded'))
       load()
     } catch (err) {
-      toast.error(getErrorMessage(err, 'Upload failed'))
+      toast.error(getErrorMessage(err, tr('Upload failed')))
     } finally {
       setUploading(false)
       if (input.current) input.current.value = ''
@@ -63,12 +65,12 @@ export default function Attachments({ ownerType, ownerId, canUpload = false, can
         setTimeout(() => URL.revokeObjectURL(url), 60000)
       }
     } catch (err) {
-      toast.error(getErrorMessage(err, 'Could not open the file'))
+      toast.error(getErrorMessage(err, tr('Could not open the file')))
     }
   }
 
   const remove = async (f) => {
-    if (!window.confirm(`Remove ${f.fileName}?`)) return
+    if (!window.confirm(tr('Remove {fileName}?', { fileName: f.fileName }))) return
     try {
       await api.delete(`/attachments/${f.id}`)
       load()
@@ -79,7 +81,7 @@ export default function Attachments({ ownerType, ownerId, canUpload = false, can
 
   return (
     <div className="space-y-2">
-      {files.length === 0 && <p className="text-sm text-slate-500">No files attached.</p>}
+      {files.length === 0 && <p className="text-sm text-slate-500">{tr('No files attached.')}</p>}
       <ul className="divide-y divide-slate-100 text-sm">
         {files.map((f) => (
           <li key={f.id} className="flex items-center justify-between gap-2 py-2">
@@ -89,11 +91,11 @@ export default function Attachments({ ownerType, ownerId, canUpload = false, can
               <span className="shrink-0 text-xs text-slate-500">{fileSize(f.sizeBytes)}</span>
             </span>
             <span className="flex shrink-0 gap-1">
-              <button type="button" title="Open" onClick={() => open(f)} className="rounded p-1.5 text-slate-600 hover:bg-slate-100">
+              <button type="button" title={tr('Open')} onClick={() => open(f)} className="rounded p-1.5 text-slate-600 hover:bg-slate-100">
                 <Download size={15} />
               </button>
               {canDelete && (
-                <button type="button" title="Remove" onClick={() => remove(f)} className="rounded p-1.5 text-red-600 hover:bg-red-50">
+                <button type="button" title={tr('Remove')} onClick={() => remove(f)} className="rounded p-1.5 text-red-600 hover:bg-red-50">
                   <Trash2 size={15} />
                 </button>
               )}
@@ -106,7 +108,7 @@ export default function Attachments({ ownerType, ownerId, canUpload = false, can
           <input ref={input} type="file" onChange={upload} className="hidden"
             accept=".pdf,.png,.jpg,.jpeg,.gif,.webp,.txt" />
           <button type="button" disabled={uploading} onClick={() => input.current?.click()} className={btnGhost}>
-            <Upload size={16} /> {uploading ? 'Uploading...' : 'Upload file'}
+            <Upload size={16} /> {uploading ? tr('Uploading...') : tr('Upload file')}
           </button>
         </div>
       )}
@@ -115,8 +117,8 @@ export default function Attachments({ ownerType, ownerId, canUpload = false, can
           <div className="mb-3 flex items-center justify-between gap-3 text-sm text-white">
             <span className="truncate">{preview.name}</span>
             <span className="flex shrink-0 gap-2">
-              <button type="button" onClick={() => saveAs(preview.url, preview.name)} className="rounded border border-white/40 px-3 py-1">Download</button>
-              <button type="button" onClick={() => setPreview(null)} className="rounded border border-white/40 px-3 py-1">Close</button>
+              <button type="button" onClick={() => saveAs(preview.url, preview.name)} className="rounded border border-white/40 px-3 py-1">{tr('Download')}</button>
+              <button type="button" onClick={() => setPreview(null)} className="rounded border border-white/40 px-3 py-1">{tr('Close')}</button>
             </span>
           </div>
           {preview.isPdf
