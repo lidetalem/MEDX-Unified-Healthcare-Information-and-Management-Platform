@@ -20,6 +20,7 @@ import { LAB_VIEW_ROLES, LAB_MANAGE_ROLES } from '../utils/roles'
 import Prescriptions from '../pages/pharmacy/Prescriptions'
 import Stock from '../pages/pharmacy/Stock'
 import Medications from '../pages/pharmacy/Medications'
+import CommonMedicines from '../pages/pharmacy/CommonMedicines'
 import { PHARMACY_VIEW_ROLES, PHARMACY_STOCK_ROLES } from '../utils/roles'
 import {
   QUEUE_VIEW_ROLES, REFERRAL_VIEW_ROLES, BILLING_ROLES,
@@ -60,6 +61,15 @@ export default function AppRoutes() {
           element={
             <ProtectedRoute allowedRoles={['SUPER_ADMIN']}>
               <Institutions />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/common-medicines"
+          element={
+            <ProtectedRoute allowedRoles={['SUPER_ADMIN']}>
+              <CommonMedicines />
             </ProtectedRoute>
           }
         />

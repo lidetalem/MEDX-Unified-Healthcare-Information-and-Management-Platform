@@ -32,6 +32,7 @@ const MENU = [
   { to: '/reports', label: 'Reports', icon: BarChart3, roles: ['INSTITUTION_ADMIN'] },
   { to: '/departments', label: 'Departments', icon: Building2, roles: ['INSTITUTION_ADMIN'] },
   { to: '/institutions', label: 'Institutions', icon: Building2, roles: ['SUPER_ADMIN'] },
+  { to: '/common-medicines', label: 'Common medicines', icon: Tablets, roles: ['SUPER_ADMIN'] },
   { to: '/users', label: 'Users', icon: Users, roles: ['SUPER_ADMIN', 'INSTITUTION_ADMIN'] },
   { to: '/audit', label: 'Security log', icon: ShieldAlert, roles: AUDIT_ROLES },
   { to: '/notifications', label: 'Notifications', icon: Bell, roles: null },

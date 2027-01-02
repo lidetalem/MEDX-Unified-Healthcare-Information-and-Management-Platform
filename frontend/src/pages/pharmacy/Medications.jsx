@@ -1,7 +1,7 @@
 import { useI18n } from '../../i18n/useI18n'
 import { useEffect, useState } from 'react'
 import toast from 'react-hot-toast'
-import { Pencil, Plus, Power, Search } from 'lucide-react'
+import { Pencil, Plus, Power, Search, Download, X } from 'lucide-react'
 import api from '../../api/axiosClient'
 import Modal from '../../components/Modal'
 import { getErrorMessage } from '../../utils/errors'
@@ -18,6 +18,11 @@ export default function Medications() {
   const [modal, setModal] = useState({ open: false, editing: null })
   const [form, setForm] = useState(EMPTY)
   const [saving, setSaving] = useState(false)
+  const [commonOpen, setCommonOpen] = useState(false)
+  const [commonItems, setCommonItems] = useState([])
+  const [selectedCommon, setSelectedCommon] = useState([])
+  const [commonSearch, setCommonSearch] = useState('')
+  const [importing, setImporting] = useState(false)
 
   const load = async () => {
     try {
@@ -33,6 +38,28 @@ export default function Medications() {
   useEffect(() => { load() }, [])
 
   const filtered = items.filter((m) => m.label.toLowerCase().includes(search.trim().toLowerCase()))
+
+  const openCommon = async () => {
+    try {
+      const { data } = await api.get('/common-medications')
+      setCommonItems(data)
+      setSelectedCommon([])
+      setCommonSearch('')
+      setCommonOpen(true)
+    } catch (err) { toast.error(getErrorMessage(err, tr('Failed to load common medicines'))) }
+  }
+
+  const importCommon = async () => {
+    if (!selectedCommon.length) return
+    setImporting(true)
+    try {
+      const { data } = await api.post('/common-medications/import', { medicationIds: selectedCommon })
+      toast.success(tr('Imported') + ' ' + data.imported + ' ' + tr('medicines') + '; ' + data.skipped + ' ' + tr('already existed or unavailable'))
+      setCommonOpen(false)
+      load()
+    } catch (err) { toast.error(getErrorMessage(err)) }
+    finally { setImporting(false) }
+  }
 
   const openCreate = () => { setForm(EMPTY); setModal({ open: true, editing: null }) }
   const openEdit = (m) => {
@@ -91,7 +118,7 @@ export default function Medications() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold text-slate-800">{tr('Medicines')}</h1>
-        <button onClick={openCreate} className={btnPrimary}><Plus size={16} />{' '}{tr('New medicine')}</button>
+        <div className="flex flex-wrap gap-2"><button onClick={openCommon} className={btnGhost}><Download size={16} />{' '}{tr('Import common medicines')}</button><button onClick={openCreate} className={btnPrimary}><Plus size={16} />{' '}{tr('New medicine')}</button></div>
       </div>
 
       <div className="relative max-w-sm">
@@ -151,6 +178,27 @@ export default function Medications() {
         </table>
       </div>
 
+      {commonOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4">
+          <div className="flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-xl">
+            <div className="flex items-center justify-between border-b px-5 py-4">
+              <div><h2 className="text-lg font-semibold text-slate-800">{tr('Common medicine catalogue')}</h2><p className="text-xs text-slate-500">{tr('Select medicines to copy into your institution catalogue. Prices and stock are configured separately.')}</p></div>
+              <button onClick={() => setCommonOpen(false)} className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"><X size={18} /></button>
+            </div>
+            <div className="border-b p-4"><input value={commonSearch} onChange={(e) => setCommonSearch(e.target.value)} placeholder={tr('Search common medicines...')} className={inputClass} /><p className="mt-2 text-xs text-slate-500">{selectedCommon.length} {tr('selected')}</p></div>
+            <div className="min-h-0 flex-1 overflow-y-auto divide-y divide-slate-100">
+              {commonItems.filter((m) => m.label.toLowerCase().includes(commonSearch.trim().toLowerCase())).map((m) => (
+                <label key={m.id} className="flex cursor-pointer items-center gap-3 px-5 py-3 hover:bg-slate-50">
+                  <input type="checkbox" checked={selectedCommon.includes(m.id)} onChange={(e) => setSelectedCommon((old) => e.target.checked ? [...old, m.id] : old.filter((id) => id !== m.id))} />
+                  <span className="min-w-0 flex-1"><span className="block text-sm font-medium text-slate-800">{m.label}</span><span className="text-xs text-slate-500">{m.dispensingUnit}</span></span>
+                </label>
+              ))}
+              {commonItems.length === 0 && <p className="p-6 text-center text-sm text-slate-500">{tr('No common medicines available yet')}</p>}
+            </div>
+            <div className="flex justify-end gap-2 border-t p-4"><button onClick={() => setCommonOpen(false)} className={btnGhost}>{tr('Cancel')}</button><button onClick={importCommon} disabled={!selectedCommon.length || importing} className={btnPrimary}>{importing ? tr('Importing...') : tr('Import selected')}</button></div>
+          </div>
+        </div>
+      )}
       <Modal open={modal.open} onClose={close} title={modal.editing ? tr('Edit medicine') : tr('New medicine')}>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
