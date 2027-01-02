@@ -1,3 +1,4 @@
+import { useI18n } from '../../i18n/useI18n'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
@@ -11,6 +12,7 @@ import { inputClass, btnGhost } from '../../utils/styles'
 const PAGE_SIZE = 15
 
 export default function Encounters() {
+  const { tr } = useI18n()
   const navigate = useNavigate()
   const [status, setStatus] = useState('OPEN')
   const [page, setPage] = useState(0)
@@ -21,19 +23,19 @@ export default function Encounters() {
     setLoading(true)
     api.get('/encounters', { params: { status: status || undefined, page, size: PAGE_SIZE } })
       .then((res) => setData(res.data))
-      .catch((err) => toast.error(getErrorMessage(err, 'Failed to load consultations')))
+      .catch((err) => toast.error(getErrorMessage(err, tr('Failed to load consultations'))))
       .finally(() => setLoading(false))
   }, [status, page])
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold text-slate-800">Consultations</h1>
+        <h1 className="text-2xl font-semibold text-slate-800">{tr('Consultations')}</h1>
         <select value={status} onChange={(e) => { setStatus(e.target.value); setPage(0) }}
           className={`${inputClass} max-w-[12rem]`}>
-          <option value="OPEN">In progress</option>
-          <option value="COMPLETED">Completed</option>
-          <option value="">All</option>
+          <option value="OPEN">{tr('In progress')}</option>
+          <option value="COMPLETED">{tr('Completed')}</option>
+          <option value="">{tr('All')}</option>
         </select>
       </div>
 
@@ -41,17 +43,17 @@ export default function Encounters() {
         <table className="min-w-full text-sm">
           <thead className="bg-slate-50 text-left text-slate-600">
             <tr>
-              <th className="px-4 py-3">Visit</th>
-              <th className="px-4 py-3">Patient</th>
-              <th className="px-4 py-3">Doctor</th>
-              <th className="px-4 py-3">Chief complaint</th>
-              <th className="px-4 py-3">Status</th>
+              <th className="px-4 py-3">{tr('Visit')}</th>
+              <th className="px-4 py-3">{tr('Patient')}</th>
+              <th className="px-4 py-3">{tr('Doctor')}</th>
+              <th className="px-4 py-3">{tr('Chief complaint')}</th>
+              <th className="px-4 py-3">{tr('Status')}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
-            {loading && <tr><td colSpan="5" className="px-4 py-6 text-center text-slate-500">Loading...</td></tr>}
+            {loading && <tr><td colSpan="5" className="px-4 py-6 text-center text-slate-500">{tr('Loading...')}</td></tr>}
             {!loading && data.content.length === 0 && (
-              <tr><td colSpan="5" className="px-4 py-6 text-center text-slate-500">No consultations found</td></tr>
+              <tr><td colSpan="5" className="px-4 py-6 text-center text-slate-500">{tr('No consultations found')}</td></tr>
             )}
             {!loading && data.content.map((e) => (
               <tr key={e.id} className="cursor-pointer hover:bg-slate-50" onClick={() => navigate(`/encounters/${e.id}`)}>
@@ -70,7 +72,7 @@ export default function Encounters() {
                 </td>
                 <td className="px-4 py-3">
                   <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${ENCOUNTER_STATUS[e.status].cls}`}>
-                    {ENCOUNTER_STATUS[e.status].label}
+                    {tr(ENCOUNTER_STATUS[e.status].label)}
                   </span>
                 </td>
               </tr>
@@ -80,14 +82,12 @@ export default function Encounters() {
       </div>
 
       <div className="flex items-center justify-between text-sm text-slate-600">
-        <span>{data.totalElements} consultation{data.totalElements === 1 ? '' : 's'}</span>
+        <span>{tr('{totalElements} consultation', { totalElements: data.totalElements })}{data.totalElements === 1 ? '' : tr('s')}</span>
         <div className="flex items-center gap-2">
           <button className={btnGhost} disabled={page === 0} onClick={() => setPage(page - 1)}>
-            <ChevronLeft size={16} /> Prev
-          </button>
-          <span>Page {data.totalPages === 0 ? 0 : page + 1} of {data.totalPages}</span>
-          <button className={btnGhost} disabled={page + 1 >= data.totalPages} onClick={() => setPage(page + 1)}>
-            Next <ChevronRight size={16} />
+            <ChevronLeft size={16} />{' '}{tr('Prev')}</button>
+          <span>{tr('Page')}{' '}{data.totalPages === 0 ? 0 : page + 1}{' '}{tr('of {totalPages}', { totalPages: data.totalPages })}</span>
+          <button className={btnGhost} disabled={page + 1 >= data.totalPages} onClick={() => setPage(page + 1)}>{tr('Next')}{' '}<ChevronRight size={16} />
           </button>
         </div>
       </div>

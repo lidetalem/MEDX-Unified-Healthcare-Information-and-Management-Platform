@@ -1,3 +1,4 @@
+import { useI18n } from '../i18n/useI18n'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Bell } from 'lucide-react'
@@ -5,6 +6,7 @@ import api from '../api/axiosClient'
 import { dateTime } from '../utils/format'
 
 export default function NotificationBell() {
+  const { tr } = useI18n()
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
   const [data, setData] = useState({ unreadCount: 0, items: [] })
@@ -36,7 +38,7 @@ export default function NotificationBell() {
   return (
     <div ref={box} className="relative">
       <button onClick={() => { setOpen(!open); if (!open) load() }}
-        className="relative rounded-lg p-2 text-slate-600 hover:bg-slate-100" title="Notifications">
+        className="relative rounded-lg p-2 text-slate-600 hover:bg-slate-100" title={tr('Notifications')}>
         <Bell size={20} />
         {data.unreadCount > 0 && (
           <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-semibold text-white">
@@ -47,13 +49,13 @@ export default function NotificationBell() {
       {open && (
         <div className="absolute right-0 z-50 mt-2 w-80 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg">
           <div className="flex items-center justify-between border-b border-slate-100 px-4 py-2">
-            <span className="text-sm font-semibold text-slate-800">Notifications</span>
+            <span className="text-sm font-semibold text-slate-800">{tr('Notifications')}</span>
             {data.unreadCount > 0 && (
-              <button onClick={readAll} className="text-xs text-blue-700 hover:underline">Mark all read</button>
+              <button onClick={readAll} className="text-xs text-blue-700 hover:underline">{tr('Mark all read')}</button>
             )}
           </div>
           <ul className="max-h-80 divide-y divide-slate-100 overflow-y-auto">
-            {data.items.length === 0 && <li className="px-4 py-6 text-center text-sm text-slate-500">Nothing yet</li>}
+            {data.items.length === 0 && <li className="px-4 py-6 text-center text-sm text-slate-500">{tr('Nothing yet')}</li>}
             {data.items.map((n) => (
               <li key={n.id}>
                 <button onClick={() => click(n)}
@@ -66,9 +68,7 @@ export default function NotificationBell() {
             ))}
           </ul>
           <Link to="/notifications" onClick={() => setOpen(false)}
-            className="block border-t border-slate-100 px-4 py-2 text-center text-xs text-blue-700 hover:bg-slate-50">
-            See all
-          </Link>
+            className="block border-t border-slate-100 px-4 py-2 text-center text-xs text-blue-700 hover:bg-slate-50">{tr('See all')}</Link>
         </div>
       )}
     </div>

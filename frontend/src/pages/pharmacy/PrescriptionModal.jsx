@@ -1,3 +1,4 @@
+import { useI18n } from '../../i18n/useI18n'
 import { useEffect, useState } from 'react'
 import toast from 'react-hot-toast'
 import api from '../../api/axiosClient'
@@ -9,6 +10,7 @@ import { dateOf, timeOf } from '../../utils/dates'
 import { inputClass, btnPrimary, btnGhost } from '../../utils/styles'
 
 export default function PrescriptionModal({ rx, onClose, onChanged }) {
+  const { tr } = useI18n()
   const { user } = useAuth()
   const [stock, setStock] = useState({})
   const [qty, setQty] = useState({})
@@ -44,7 +46,7 @@ export default function PrescriptionModal({ rx, onClose, onChanged }) {
     try {
       const items = rx.items.map((it) => ({ itemId: it.id, quantity: Number(qty[it.id] || 0) }))
       await api.post(`/prescriptions/${rx.id}/dispense`, { items })
-      toast.success('Medicines dispensed')
+      toast.success(tr('Medicines dispensed'))
       onChanged()
       onClose()
     } catch (err) {
@@ -55,13 +57,11 @@ export default function PrescriptionModal({ rx, onClose, onChanged }) {
   }
 
   return (
-    <Modal open={!!rx} onClose={onClose} wide title={`Prescription: ${rx.patientName}`}>
+    <Modal open={!!rx} onClose={onClose} wide title={tr('Prescription: {patientName}', { patientName: rx.patientName })}>
       <div className="space-y-4 text-sm">
         <p className="text-slate-600">
-          <span className="font-mono text-xs">{rx.patientMrn}</span> · Dr. {rx.doctorName} ·{' '}
-          {dateOf(rx.prescribedAt)} {timeOf(rx.prescribedAt)} ·{' '}
-          <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${RX_STATUS[rx.status].cls}`}>
-            {RX_STATUS[rx.status].label}
+          <span className="font-mono text-xs">{rx.patientMrn}</span>{' '}{tr('· Dr. {doctorName} · {value} {value2} ·', { doctorName: rx.doctorName, value: dateOf(rx.prescribedAt), value2: timeOf(rx.prescribedAt) })}{' '}<span className={`rounded-full px-2 py-0.5 text-xs font-medium ${RX_STATUS[rx.status].cls}`}>
+            {tr(RX_STATUS[rx.status].label)}
           </span>
         </p>
         {rx.notes && <p className="rounded-lg bg-slate-50 px-3 py-2 text-slate-700">{rx.notes}</p>}
@@ -70,12 +70,12 @@ export default function PrescriptionModal({ rx, onClose, onChanged }) {
           <table className="min-w-full">
             <thead className="text-left text-xs uppercase tracking-wide text-slate-500">
               <tr>
-                <th className="py-2 pr-3">Medicine</th>
-                <th className="py-2 pr-3">Directions</th>
-                <th className="py-2 pr-3">Prescribed</th>
-                <th className="py-2 pr-3">Given</th>
-                {canDispense && <th className="py-2 pr-3">In stock</th>}
-                {canDispense && <th className="py-2">Dispense now</th>}
+                <th className="py-2 pr-3">{tr('Medicine')}</th>
+                <th className="py-2 pr-3">{tr('Directions')}</th>
+                <th className="py-2 pr-3">{tr('Prescribed')}</th>
+                <th className="py-2 pr-3">{tr('Given')}</th>
+                {canDispense && <th className="py-2 pr-3">{tr('In stock')}</th>}
+                {canDispense && <th className="py-2">{tr('Dispense now')}</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -99,7 +99,7 @@ export default function PrescriptionModal({ rx, onClose, onChanged }) {
                         <input type="number" min="0" max={it.remaining} value={qty[it.id] ?? ''}
                           onChange={(e) => setQty({ ...qty, [it.id]: e.target.value })}
                           className={`${inputClass} w-24`} />
-                      ) : <span className="text-slate-400">Done</span>}
+                      ) : <span className="text-slate-400">{tr('Done')}</span>}
                     </td>
                   )}
                 </tr>
@@ -109,26 +109,21 @@ export default function PrescriptionModal({ rx, onClose, onChanged }) {
         </div>
 
         {rx.dispensedByName && (
-          <p className="text-xs text-slate-500">
-            Last dispensed by {rx.dispensedByName} on {dateOf(rx.dispensedAt)} {timeOf(rx.dispensedAt)}
-          </p>
+          <p className="text-xs text-slate-500">{tr('Last dispensed by {dispensedByName} on {value} {value2}', { dispensedByName: rx.dispensedByName, value: dateOf(rx.dispensedAt), value2: timeOf(rx.dispensedAt) })}</p>
         )}
         {rx.status === 'CANCELLED' && rx.cancelReason && (
-          <p className="text-xs text-slate-500">Cancelled: {rx.cancelReason}</p>
+          <p className="text-xs text-slate-500">{tr('Cancelled: {cancelReason}', { cancelReason: rx.cancelReason })}</p>
         )}
 
         {canDispense && (
-          <p className="text-xs text-slate-500">
-            Stock is taken from the batch that expires first. Expired batches are never used. Lower a quantity to
-            dispense only part of the prescription.
-          </p>
+          <p className="text-xs text-slate-500">{tr('Stock is taken from the batch that expires first. Expired batches are never used. Lower a quantity to dispense only part of the prescription.')}</p>
         )}
 
         <div className="flex justify-end gap-2">
-          <button className={btnGhost} onClick={onClose}>Close</button>
+          <button className={btnGhost} onClick={onClose}>{tr('Close')}</button>
           {canDispense && (
             <button className={btnPrimary} disabled={saving} onClick={dispense}>
-              {saving ? 'Dispensing...' : 'Dispense'}
+              {saving ? tr('Dispensing...') : tr('Dispense')}
             </button>
           )}
         </div>

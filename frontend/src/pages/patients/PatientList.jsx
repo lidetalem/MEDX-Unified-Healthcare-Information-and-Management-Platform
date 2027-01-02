@@ -1,3 +1,4 @@
+import { useI18n } from '../../i18n/useI18n'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
@@ -12,6 +13,7 @@ import { inputClass, btnPrimary, btnGhost } from '../../utils/styles'
 const PAGE_SIZE = 10
 
 export default function PatientList() {
+  const { tr } = useI18n()
   const { user } = useAuth()
   const navigate = useNavigate()
   const canCreate = PATIENT_CREATE_ROLES.includes(user.role)
@@ -40,7 +42,7 @@ export default function PatientList() {
       })
       setData(data)
     } catch (err) {
-      toast.error(getErrorMessage(err, 'Failed to load patients'))
+      toast.error(getErrorMessage(err, tr('Failed to load patients')))
     } finally {
       setLoading(false)
     }
@@ -49,10 +51,10 @@ export default function PatientList() {
   useEffect(() => { load() }, [debounced, includeInactive, page])
 
   const toggleActive = async (p) => {
-    if (!window.confirm(`${p.active ? 'Deactivate' : 'Activate'} ${p.fullName}?`)) return
+    if (!window.confirm(tr(p.active ? 'Deactivate {name}?' : 'Activate {name}?', { name: p.fullName }))) return
     try {
       await api.patch(`/patients/${p.id}/active`, null, { params: { value: !p.active } })
-      toast.success(p.active ? 'Patient deactivated' : 'Patient activated')
+      toast.success(p.active ? tr('Patient deactivated') : tr('Patient activated'))
       load()
     } catch (err) {
       toast.error(getErrorMessage(err))
@@ -62,11 +64,11 @@ export default function PatientList() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold text-slate-800">Patients</h1>
+        <h1 className="text-2xl font-semibold text-slate-800">{tr('Patients')}</h1>
         {canCreate && (
           <div className="flex flex-wrap gap-2">
-            <button onClick={() => setNetworkOpen(true)} className={btnGhost}><Globe2 size={16} /> Find in network</button>
-            <Link to="/patients/new" className={btnPrimary}><Plus size={16} /> Register patient</Link>
+            <button onClick={() => setNetworkOpen(true)} className={btnGhost}><Globe2 size={16} />{' '}{tr('Find in network')}</button>
+            <Link to="/patients/new" className={btnPrimary}><Plus size={16} />{' '}{tr('Register patient')}</Link>
           </div>
         )}
       </div>
@@ -77,16 +79,14 @@ export default function PatientList() {
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search by name, MRN or phone..."
+            placeholder={tr('Search by name, MRN or phone...')}
             className={`${inputClass} pl-9`}
           />
         </div>
         {isAdmin && (
           <label className="flex items-center gap-2 text-sm text-slate-600">
             <input type="checkbox" checked={includeInactive}
-              onChange={(e) => { setIncludeInactive(e.target.checked); setPage(0) }} />
-            Show inactive
-          </label>
+              onChange={(e) => { setIncludeInactive(e.target.checked); setPage(0) }} />{tr('Show inactive')}</label>
         )}
       </div>
 
@@ -94,45 +94,45 @@ export default function PatientList() {
         <table className="min-w-full text-sm">
           <thead className="bg-slate-50 text-left text-slate-600">
             <tr>
-              <th className="px-4 py-3">MRN</th>
-              <th className="px-4 py-3">Name</th>
-              <th className="px-4 py-3">Gender</th>
-              <th className="px-4 py-3">Age</th>
-              <th className="px-4 py-3">Phone</th>
-              <th className="px-4 py-3">Status</th>
-              <th className="px-4 py-3 text-right">Actions</th>
+              <th className="px-4 py-3">{tr('MRN')}</th>
+              <th className="px-4 py-3">{tr('Name')}</th>
+              <th className="px-4 py-3">{tr('Gender')}</th>
+              <th className="px-4 py-3">{tr('Age')}</th>
+              <th className="px-4 py-3">{tr('Phone')}</th>
+              <th className="px-4 py-3">{tr('Status')}</th>
+              <th className="px-4 py-3 text-right">{tr('Actions')}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
-            {loading && <tr><td colSpan="7" className="px-4 py-6 text-center text-slate-500">Loading...</td></tr>}
+            {loading && <tr><td colSpan="7" className="px-4 py-6 text-center text-slate-500">{tr('Loading...')}</td></tr>}
             {!loading && data.content.length === 0 && (
-              <tr><td colSpan="7" className="px-4 py-6 text-center text-slate-500">No patients found</td></tr>
+              <tr><td colSpan="7" className="px-4 py-6 text-center text-slate-500">{tr('No patients found')}</td></tr>
             )}
             {!loading && data.content.map((p) => (
               <tr key={p.id} className="cursor-pointer hover:bg-slate-50" onClick={() => navigate(`/patients/${p.id}`)}>
                 <td className="px-4 py-3 font-mono text-xs text-slate-700">{p.mrn}</td>
                 <td className="px-4 py-3 font-medium text-slate-800">{p.fullName}</td>
-                <td className="px-4 py-3">{p.gender === 'MALE' ? 'Male' : 'Female'}</td>
+                <td className="px-4 py-3">{p.gender === 'MALE' ? tr('Male') : tr('Female')}</td>
                 <td className="px-4 py-3">{p.age}</td>
                 <td className="px-4 py-3">{p.phone}</td>
                 <td className="px-4 py-3">
                   <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${
                     p.active ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
-                    {p.active ? 'Active' : 'Inactive'}
+                    {p.active ? tr('Active') : tr('Inactive')}
                   </span>
                 </td>
                 <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
                   <div className="flex justify-end gap-1">
-                    <Link to={`/patients/${p.id}`} title="View" className="rounded p-2 text-slate-600 hover:bg-slate-100">
+                    <Link to={`/patients/${p.id}`} title={tr('View')} className="rounded p-2 text-slate-600 hover:bg-slate-100">
                       <Eye size={16} />
                     </Link>
                     {canEdit && (
-                      <Link to={`/patients/${p.id}/edit`} title="Edit" className="rounded p-2 text-slate-600 hover:bg-slate-100">
+                      <Link to={`/patients/${p.id}/edit`} title={tr('Edit')} className="rounded p-2 text-slate-600 hover:bg-slate-100">
                         <Pencil size={16} />
                       </Link>
                     )}
                     {isAdmin && (
-                      <button onClick={() => toggleActive(p)} title={p.active ? 'Deactivate' : 'Activate'}
+                      <button onClick={() => toggleActive(p)} title={p.active ? tr('Deactivate') : tr('Activate')}
                         className="rounded p-2 text-slate-600 hover:bg-slate-100">
                         <Power size={16} />
                       </button>
@@ -146,14 +146,12 @@ export default function PatientList() {
       </div>
 
       <div className="flex items-center justify-between text-sm text-slate-600">
-        <span>{data.totalElements} patient{data.totalElements === 1 ? '' : 's'}</span>
+        <span>{tr('{totalElements} patient', { totalElements: data.totalElements })}{data.totalElements === 1 ? '' : tr('s')}</span>
         <div className="flex items-center gap-2">
           <button className={btnGhost} disabled={page === 0} onClick={() => setPage(page - 1)}>
-            <ChevronLeft size={16} /> Prev
-          </button>
-          <span>Page {data.totalPages === 0 ? 0 : page + 1} of {data.totalPages}</span>
-          <button className={btnGhost} disabled={page + 1 >= data.totalPages} onClick={() => setPage(page + 1)}>
-            Next <ChevronRight size={16} />
+            <ChevronLeft size={16} />{' '}{tr('Prev')}</button>
+          <span>{tr('Page')}{' '}{data.totalPages === 0 ? 0 : page + 1}{' '}{tr('of {totalPages}', { totalPages: data.totalPages })}</span>
+          <button className={btnGhost} disabled={page + 1 >= data.totalPages} onClick={() => setPage(page + 1)}>{tr('Next')}{' '}<ChevronRight size={16} />
           </button>
         </div>
       </div>

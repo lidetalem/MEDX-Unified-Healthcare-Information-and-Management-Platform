@@ -1,3 +1,4 @@
+import { useI18n } from '../../i18n/useI18n'
 
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
@@ -21,6 +22,7 @@ import { inputClass, btnPrimary, btnGhost } from '../../utils/styles'
 const PAGE_SIZE = 15
 
 export default function Appointments() {
+  const { tr } = useI18n()
   const { user } = useAuth()
   const [searchParams, setSearchParams] = useSearchParams()
 
@@ -69,7 +71,7 @@ export default function Appointments() {
 
       setData(data)
     } catch (err) {
-      toast.error(getErrorMessage(err, 'Failed to load appointments'))
+      toast.error(getErrorMessage(err, tr('Failed to load appointments')))
     } finally {
       setLoading(false)
     }
@@ -120,7 +122,7 @@ export default function Appointments() {
         cancelReason: reason
       })
 
-      toast.success(`Appointment: ${STATUS[status].label}`)
+      toast.success(tr('Appointment: {label}', { label: tr(STATUS[status].label) }))
 
       setCancelTarget(null)
       setCancelReason('')
@@ -157,9 +159,7 @@ export default function Appointments() {
     <div className="space-y-4">
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold text-slate-800">
-          Appointments
-        </h1>
+        <h1 className="text-2xl font-semibold text-slate-800">{tr('Appointments')}</h1>
 
         {canManage && (
           <button
@@ -169,9 +169,7 @@ export default function Appointments() {
               setModal({ open: true, editing: null })
             }}
           >
-            <CalendarPlus size={16} />
-            Book appointment
-          </button>
+            <CalendarPlus size={16} />{tr('Book appointment')}</button>
         )}
       </div>
 
@@ -207,9 +205,7 @@ export default function Appointments() {
             className={btnGhost}
             disabled={allDates}
             onClick={() => changeDate(today)}
-          >
-            Today
-          </button>
+          >{tr('Today')}</button>
         </div>
 
         <label className="flex items-center gap-2 text-sm text-slate-600">
@@ -220,9 +216,7 @@ export default function Appointments() {
               setAllDates(e.target.checked)
               setPage(0)
             }}
-          />
-          All dates
-        </label>
+          />{tr('All dates')}</label>
 
         {!isDoctor && (
           <select
@@ -233,7 +227,7 @@ export default function Appointments() {
             }}
             className={`${inputClass} max-w-[14rem]`}
           >
-            <option value="">All doctors</option>
+            <option value="">{tr('All doctors')}</option>
             {doctors.map((d) => (
               <option key={d.id} value={d.id}>
                 {d.fullName}
@@ -250,10 +244,10 @@ export default function Appointments() {
           }}
           className={`${inputClass} max-w-[12rem]`}
         >
-          <option value="">All statuses</option>
+          <option value="">{tr('All statuses')}</option>
           {Object.entries(STATUS).map(([k, v]) => (
             <option key={k} value={k}>
-              {v.label}
+              {tr(v.label)}
             </option>
           ))}
         </select>
@@ -265,12 +259,12 @@ export default function Appointments() {
 
           <thead className="bg-slate-50 text-left text-slate-600">
             <tr>
-              <th className="px-4 py-3">Time</th>
-              <th className="px-4 py-3">Patient</th>
-              <th className="px-4 py-3">Doctor</th>
-              <th className="px-4 py-3">Reason</th>
-              <th className="px-4 py-3">Status</th>
-              <th className="px-4 py-3 text-right">Actions</th>
+              <th className="px-4 py-3">{tr('Time')}</th>
+              <th className="px-4 py-3">{tr('Patient')}</th>
+              <th className="px-4 py-3">{tr('Doctor')}</th>
+              <th className="px-4 py-3">{tr('Reason')}</th>
+              <th className="px-4 py-3">{tr('Status')}</th>
+              <th className="px-4 py-3 text-right">{tr('Actions')}</th>
             </tr>
           </thead>
 
@@ -278,17 +272,13 @@ export default function Appointments() {
 
             {loading && (
               <tr>
-                <td colSpan="6" className="px-4 py-6 text-center text-slate-500">
-                  Loading...
-                </td>
+                <td colSpan="6" className="px-4 py-6 text-center text-slate-500">{tr('Loading...')}</td>
               </tr>
             )}
 
             {!loading && data.content.length === 0 && (
               <tr>
-                <td colSpan="6" className="px-4 py-6 text-center text-slate-500">
-                  No appointments found
-                </td>
+                <td colSpan="6" className="px-4 py-6 text-center text-slate-500">{tr('No appointments found')}</td>
               </tr>
             )}
 
@@ -337,7 +327,7 @@ export default function Appointments() {
 
                   <td className="px-4 py-3">
                     <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${STATUS[a.status].cls}`}>
-                      {STATUS[a.status].label}
+                      {tr(STATUS[a.status].label)}
                     </span>
                   </td>
 
@@ -348,7 +338,7 @@ export default function Appointments() {
                         <>
                           {isToday && (
                             <button
-                              title="Check in"
+                              title={tr('Check in')}
                               className="rounded p-2 text-slate-600 hover:bg-slate-100"
                               onClick={() => changeStatus(a, 'CHECKED_IN')}
                             >
@@ -357,7 +347,7 @@ export default function Appointments() {
                           )}
 
                           <button
-                            title="Edit"
+                            title={tr('Edit')}
                             className="rounded p-2 text-slate-600 hover:bg-slate-100"
                             onClick={() => {
                               setInitialPatient(null)
@@ -369,11 +359,11 @@ export default function Appointments() {
 
                           {started && (
                             <button
-                              title="Mark no-show"
+                              title={tr('Mark no-show')}
                               className="rounded p-2 text-slate-600 hover:bg-slate-100"
                               onClick={() =>
                                 confirmThen(
-                                  `Mark ${a.patientName} as no-show?`,
+                                  tr('Mark {name} as no-show?', { name: a.patientName }),
                                   () => changeStatus(a, 'NO_SHOW')
                                 )
                               }
@@ -387,7 +377,7 @@ export default function Appointments() {
                       {/* Open consultation for Doctor / Nurse */}
                       {canConsult && a.status === 'CHECKED_IN' && (
                         <button
-                          title="Open consultation"
+                          title={tr('Open consultation')}
                           className="rounded p-2 text-blue-700 hover:bg-blue-50"
                           onClick={() => startConsultation(a)}
                         >
@@ -398,11 +388,11 @@ export default function Appointments() {
                       {/* Manual completion for Institution Admin */}
                       {canComplete && a.status === 'CHECKED_IN' && (
                         <button
-                          title="Mark completed"
+                          title={tr('Mark completed')}
                           className="rounded p-2 text-slate-600 hover:bg-slate-100"
                           onClick={() =>
                             confirmThen(
-                              `Mark the appointment of ${a.patientName} as completed?`,
+                              tr('Mark the appointment of {name} as completed?', { name: a.patientName }),
                               () => changeStatus(a, 'COMPLETED')
                             )
                           }
@@ -414,7 +404,7 @@ export default function Appointments() {
                       {canManage &&
                         (a.status === 'SCHEDULED' || a.status === 'CHECKED_IN') && (
                           <button
-                            title="Cancel appointment"
+                            title={tr('Cancel appointment')}
                             className="rounded p-2 text-red-600 hover:bg-red-50"
                             onClick={() => {
                               setCancelTarget(a)
@@ -438,8 +428,7 @@ export default function Appointments() {
       {/* Pagination */}
       <div className="flex items-center justify-between text-sm text-slate-600">
 
-        <span>
-          {data.totalElements} appointment{data.totalElements === 1 ? '' : 's'}
+        <span>{tr('{totalElements} appointment', { totalElements: data.totalElements })}{data.totalElements === 1 ? '' : tr('s')}
         </span>
 
         <div className="flex items-center gap-2">
@@ -449,21 +438,15 @@ export default function Appointments() {
             disabled={page === 0}
             onClick={() => setPage(page - 1)}
           >
-            <ChevronLeft size={16} />
-            Prev
-          </button>
+            <ChevronLeft size={16} />{tr('Prev')}</button>
 
-          <span>
-            Page {data.totalPages === 0 ? 0 : page + 1} of {data.totalPages}
-          </span>
+          <span>{tr('Page')}{' '}{data.totalPages === 0 ? 0 : page + 1}{' '}{tr('of {totalPages}', { totalPages: data.totalPages })}</span>
 
           <button
             className={btnGhost}
             disabled={page + 1 >= data.totalPages}
             onClick={() => setPage(page + 1)}
-          >
-            Next
-            <ChevronRight size={16} />
+          >{tr('Next')}<ChevronRight size={16} />
           </button>
 
         </div>
@@ -483,24 +466,19 @@ export default function Appointments() {
       <Modal
         open={!!cancelTarget}
         onClose={() => setCancelTarget(null)}
-        title="Cancel appointment"
+        title={tr('Cancel appointment')}
       >
-        <p className="text-sm text-slate-600">
-          Cancel the appointment of{' '}
-          <span className="font-medium">
+        <p className="text-sm text-slate-600">{tr('Cancel the appointment of')}{' '}<span className="font-medium">
             {cancelTarget?.patientName}
-          </span>{' '}
-          at{' '}
-          {cancelTarget &&
-            `${dateOf(cancelTarget.scheduledAt)} ${timeOf(cancelTarget.scheduledAt)}`}?
-        </p>
+          </span>{' '}{tr('at {value}?', { value: cancelTarget &&
+            `${dateOf(cancelTarget.scheduledAt)} ${timeOf(cancelTarget.scheduledAt)}` })}</p>
 
         <textarea
           value={cancelReason}
           onChange={(e) => setCancelReason(e.target.value)}
           maxLength={200}
           rows={3}
-          placeholder="Reason (optional)"
+          placeholder={tr('Reason (optional)')}
           className={`${inputClass} mt-3`}
         />
 
@@ -509,9 +487,7 @@ export default function Appointments() {
           <button
             className={btnGhost}
             onClick={() => setCancelTarget(null)}
-          >
-            Keep appointment
-          </button>
+          >{tr('Keep appointment')}</button>
 
           <button
             disabled={saving}
@@ -520,7 +496,7 @@ export default function Appointments() {
             }
             className="inline-flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-60"
           >
-            {saving ? 'Cancelling...' : 'Cancel appointment'}
+            {saving ? tr('Cancelling...') : tr('Cancel appointment')}
           </button>
 
         </div>

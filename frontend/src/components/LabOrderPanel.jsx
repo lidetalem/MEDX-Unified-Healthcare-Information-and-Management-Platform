@@ -1,3 +1,4 @@
+import { useI18n } from '../i18n/useI18n'
 import { useEffect, useState } from 'react'
 import toast from 'react-hot-toast'
 import { Ban, FlaskConical, Plus, RefreshCw } from 'lucide-react'
@@ -9,6 +10,7 @@ import { FLAG, ORDER_STATUS, formatResult } from '../utils/lab'
 import { inputClass, labelClass, btnPrimary, btnGhost } from '../utils/styles'
 
 function OrderTestsModal({ open, encounterId, onClose, onSaved }) {
+  const { tr } = useI18n()
   const [catalog, setCatalog] = useState([])
   const [selected, setSelected] = useState([])
   const [search, setSearch] = useState('')
@@ -34,13 +36,13 @@ function OrderTestsModal({ open, encounterId, onClose, onSaved }) {
   const submit = async (e) => {
     e.preventDefault()
     if (selected.length === 0) {
-      toast.error('Select at least one test')
+      toast.error(tr('Select at least one test'))
       return
     }
     setSaving(true)
     try {
       await api.post('/lab/orders', { encounterId, testIds: selected, priority, clinicalNote: note })
-      toast.success(`${selected.length} test${selected.length === 1 ? '' : 's'} ordered`)
+      toast.success(tr('{length} test{value} ordered', { length: selected.length, value: selected.length === 1 ? '' : tr('s') }))
       onSaved()
       onClose()
     } catch (err) {
@@ -51,16 +53,14 @@ function OrderTestsModal({ open, encounterId, onClose, onSaved }) {
   }
 
   return (
-    <Modal open={open} onClose={onClose} title="Order laboratory tests">
+    <Modal open={open} onClose={onClose} title={tr('Order laboratory tests')}>
       <form onSubmit={submit} className="space-y-4">
         <input value={search} onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search tests..." className={inputClass} />
+          placeholder={tr('Search tests...')} className={inputClass} />
 
         <div className="max-h-56 overflow-y-auto rounded-lg border border-slate-200">
           {catalog.length === 0 && (
-            <p className="p-3 text-sm text-slate-500">
-              The test catalog is empty. Ask the laboratory or administrator to add tests.
-            </p>
+            <p className="p-3 text-sm text-slate-500">{tr('The test catalog is empty. Ask the laboratory or administrator to add tests.')}</p>
           )}
           {shown.map((t) => (
             <label key={t.id} className="flex cursor-pointer items-center gap-3 border-b border-slate-100 px-3 py-2 text-sm last:border-b-0 hover:bg-slate-50">
@@ -73,25 +73,25 @@ function OrderTestsModal({ open, encounterId, onClose, onSaved }) {
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className={labelClass}>Priority</label>
+            <label className={labelClass}>{tr('Priority')}</label>
             <select value={priority} onChange={(e) => setPriority(e.target.value)} className={inputClass}>
-              <option value="ROUTINE">Routine</option>
-              <option value="URGENT">Urgent</option>
+              <option value="ROUTINE">{tr('Routine')}</option>
+              <option value="URGENT">{tr('Urgent')}</option>
             </select>
           </div>
           <div>
-            <label className={labelClass}>Clinical note</label>
+            <label className={labelClass}>{tr('Clinical note')}</label>
             <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={200}
-              className={inputClass} placeholder="e.g. Suspected malaria" />
+              className={inputClass} placeholder={tr('e.g. Suspected malaria')} />
           </div>
         </div>
 
         <div className="flex items-center justify-between pt-2">
-          <span className="text-xs text-slate-500">{selected.length} selected</span>
+          <span className="text-xs text-slate-500">{tr('{length} selected', { length: selected.length })}</span>
           <div className="flex gap-2">
-            <button type="button" className={btnGhost} onClick={onClose}>Cancel</button>
+            <button type="button" className={btnGhost} onClick={onClose}>{tr('Cancel')}</button>
             <button type="submit" disabled={saving} className={btnPrimary}>
-              {saving ? 'Ordering...' : 'Order tests'}
+              {saving ? tr('Ordering...') : tr('Order tests')}
             </button>
           </div>
         </div>
@@ -101,6 +101,7 @@ function OrderTestsModal({ open, encounterId, onClose, onSaved }) {
 }
 
 export default function LabOrderPanel({ encounterId, canOrder }) {
+  const { tr } = useI18n()
   const { user } = useAuth()
   const [orders, setOrders] = useState([])
   const [loading, setLoading] = useState(true)
@@ -121,10 +122,10 @@ export default function LabOrderPanel({ encounterId, canOrder }) {
   useEffect(() => { load() }, [encounterId])
 
   const cancel = async (o) => {
-    if (!window.confirm(`Cancel ${o.testName}?`)) return
+    if (!window.confirm(tr('Cancel {testName}?', { testName: o.testName }))) return
     try {
       await api.post(`/lab/orders/${o.id}/cancel`, { reason: '' })
-      toast.success('Order cancelled')
+      toast.success(tr('Order cancelled'))
       load()
     } catch (err) {
       toast.error(getErrorMessage(err))
@@ -135,24 +136,22 @@ export default function LabOrderPanel({ encounterId, canOrder }) {
     <div className="rounded-2xl bg-white p-6 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-800">
-          <FlaskConical size={16} /> Laboratory
-        </h2>
+          <FlaskConical size={16} />{' '}{tr('Laboratory')}</h2>
         <div className="flex gap-2">
-          <button onClick={load} title="Refresh results" className="rounded p-2 text-slate-600 hover:bg-slate-100">
+          <button onClick={load} title={tr('Refresh results')} className="rounded p-2 text-slate-600 hover:bg-slate-100">
             <RefreshCw size={16} />
           </button>
           {canOrder && (
             <button onClick={() => setOrderOpen(true)} className={btnPrimary}>
-              <Plus size={16} /> Order tests
-            </button>
+              <Plus size={16} />{' '}{tr('Order tests')}</button>
           )}
         </div>
       </div>
 
       {loading ? (
-        <p className="mt-3 text-sm text-slate-500">Loading...</p>
+        <p className="mt-3 text-sm text-slate-500">{tr('Loading...')}</p>
       ) : orders.length === 0 ? (
-        <p className="mt-3 text-sm text-slate-500">No tests ordered for this consultation.</p>
+        <p className="mt-3 text-sm text-slate-500">{tr('No tests ordered for this consultation.')}</p>
       ) : (
         <ul className="mt-3 divide-y divide-slate-100 text-sm">
           {orders.map((o) => {
@@ -162,19 +161,18 @@ export default function LabOrderPanel({ encounterId, canOrder }) {
                 <div>
                   <span className="font-medium text-slate-800">{o.testName}</span>
                   {o.priority === 'URGENT' && (
-                    <span className="ml-2 rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700">Urgent</span>
+                    <span className="ml-2 rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700">{tr('Urgent')}</span>
                   )}
                   {o.result && (
                     <p className="mt-1 flex flex-wrap items-center gap-2 text-slate-700">
                       <span className="font-semibold">{formatResult(o.result)}</span>
                       {o.result.flag && (
                         <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${FLAG[o.result.flag].cls}`}>
-                          {FLAG[o.result.flag].label}
+                          {tr(FLAG[o.result.flag].label)}
                         </span>
                       )}
                       {o.result.referenceRange && (
-                        <span className="text-xs text-slate-500">
-                          (ref {o.result.referenceRange}{o.result.unit ? ` ${o.result.unit}` : ''})
+                        <span className="text-xs text-slate-500">{tr('(ref {referenceRange}', { referenceRange: o.result.referenceRange })}{o.result.unit ? ` ${o.result.unit}` : ''})
                         </span>
                       )}
                     </p>
@@ -183,10 +181,10 @@ export default function LabOrderPanel({ encounterId, canOrder }) {
                 </div>
                 <div className="flex items-center gap-2">
                   <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${ORDER_STATUS[o.status].cls}`}>
-                    {ORDER_STATUS[o.status].label}
+                    {tr(ORDER_STATUS[o.status].label)}
                   </span>
                   {pending && user.role === 'DOCTOR' && o.orderedById === user.id && (
-                    <button title="Cancel order" onClick={() => cancel(o)}
+                    <button title={tr('Cancel order')} onClick={() => cancel(o)}
                       className="rounded p-2 text-red-600 hover:bg-red-50">
                       <Ban size={16} />
                     </button>

@@ -1,3 +1,4 @@
+import { useI18n } from '../../i18n/useI18n'
 import { useEffect, useMemo, useState } from 'react'
 import toast from 'react-hot-toast'
 import { Plus, Pencil, KeyRound, Power, Search } from 'lucide-react'
@@ -9,6 +10,7 @@ import { ROLE_LABELS, STAFF_ROLES } from '../../utils/roles'
 import { inputClass, labelClass, btnPrimary, btnGhost } from '../../utils/styles'
 
 export default function Users() {
+  const { tr } = useI18n()
   const { user: me } = useAuth()
   const isSuper = me.role === 'SUPER_ADMIN'
   const assignableRoles = isSuper ? ['INSTITUTION_ADMIN'] : STAFF_ROLES
@@ -36,7 +38,7 @@ export default function Users() {
       const { data } = await api.get('/users', { params })
       setUsers(data)
     } catch (err) {
-      toast.error(getErrorMessage(err, 'Failed to load users'))
+      toast.error(getErrorMessage(err, tr('Failed to load users')))
     } finally {
       setLoading(false)
     }
@@ -76,10 +78,10 @@ export default function Users() {
           fullName: form.fullName, email: form.email, role: form.role,
           departmentId: form.departmentId ? Number(form.departmentId) : null,
         })
-        toast.success('User updated')
+        toast.success(tr('User updated'))
       } else {
         if (isSuper && !form.institutionId) {
-          toast.error('Please select an institution')
+          toast.error(tr('Please select an institution'))
           setSaving(false)
           return
         }
@@ -88,7 +90,7 @@ export default function Users() {
           institutionId: isSuper ? Number(form.institutionId) : null,
           departmentId: form.departmentId ? Number(form.departmentId) : null,
         })
-        toast.success('User created')
+        toast.success(tr('User created'))
       }
       close()
       load()
@@ -100,10 +102,10 @@ export default function Users() {
   }
 
   const toggleActive = async (u) => {
-    if (!window.confirm(`${u.active ? 'Deactivate' : 'Activate'} ${u.fullName}?`)) return
+    if (!window.confirm(tr(u.active ? 'Deactivate {name}?' : 'Activate {name}?', { name: u.fullName }))) return
     try {
       await api.patch(`/users/${u.id}/active`, null, { params: { value: !u.active } })
-      toast.success(u.active ? 'User deactivated' : 'User activated')
+      toast.success(u.active ? tr('User deactivated') : tr('User activated'))
       load()
     } catch (err) {
       toast.error(getErrorMessage(err))
@@ -115,7 +117,7 @@ export default function Users() {
     setSaving(true)
     try {
       await api.patch(`/users/${pwdUser.id}/password`, { newPassword })
-      toast.success('Password reset')
+      toast.success(tr('Password reset'))
       setPwdUser(null)
       setNewPassword('')
     } catch (err) {
@@ -128,9 +130,9 @@ export default function Users() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold text-slate-800">Users</h1>
+        <h1 className="text-2xl font-semibold text-slate-800">{tr('Users')}</h1>
         <button onClick={openCreate} className={btnPrimary}>
-          <Plus size={16} /> {isSuper ? 'New institution admin' : 'New staff member'}
+          <Plus size={16} /> {isSuper ? tr('New institution admin') : tr('New staff member')}
         </button>
       </div>
 
@@ -138,12 +140,12 @@ export default function Users() {
         <div className="relative w-full max-w-sm">
           <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
           <input value={search} onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by name, username, email..." className={`${inputClass} pl-9`} />
+            placeholder={tr('Search by name, username, email...')} className={`${inputClass} pl-9`} />
         </div>
         {isSuper && (
           <select value={filterInstitution} onChange={(e) => setFilterInstitution(e.target.value)}
             className={`${inputClass} max-w-xs`}>
-            <option value="">All institutions</option>
+            <option value="">{tr('All institutions')}</option>
             {institutions.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
           </select>
         )}
@@ -153,19 +155,19 @@ export default function Users() {
         <table className="min-w-full text-sm">
           <thead className="bg-slate-50 text-left text-slate-600">
             <tr>
-              <th className="px-4 py-3">Full name</th>
-              <th className="px-4 py-3">Username</th>
-              <th className="px-4 py-3">Role</th>
-              {!isSuper && <th className="px-4 py-3">Department</th>}
-              {isSuper && <th className="px-4 py-3">Institution</th>}
-              <th className="px-4 py-3">Status</th>
-              <th className="px-4 py-3 text-right">Actions</th>
+              <th className="px-4 py-3">{tr('Full name')}</th>
+              <th className="px-4 py-3">{tr('Username')}</th>
+              <th className="px-4 py-3">{tr('Role')}</th>
+              {!isSuper && <th className="px-4 py-3">{tr('Department')}</th>}
+              {isSuper && <th className="px-4 py-3">{tr('Institution')}</th>}
+              <th className="px-4 py-3">{tr('Status')}</th>
+              <th className="px-4 py-3 text-right">{tr('Actions')}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
-            {loading && <tr><td colSpan="7" className="px-4 py-6 text-center text-slate-500">Loading...</td></tr>}
+            {loading && <tr><td colSpan="7" className="px-4 py-6 text-center text-slate-500">{tr('Loading...')}</td></tr>}
             {!loading && filtered.length === 0 && (
-              <tr><td colSpan="7" className="px-4 py-6 text-center text-slate-500">No users found</td></tr>
+              <tr><td colSpan="7" className="px-4 py-6 text-center text-slate-500">{tr('No users found')}</td></tr>
             )}
             {filtered.map((u) => {
               const manageable = isSuper ? u.role === 'INSTITUTION_ADMIN' : STAFF_ROLES.includes(u.role)
@@ -173,26 +175,26 @@ export default function Users() {
                 <tr key={u.id} className="hover:bg-slate-50">
                   <td className="px-4 py-3 font-medium text-slate-800">{u.fullName}</td>
                   <td className="px-4 py-3">{u.username}</td>
-                  <td className="px-4 py-3">{ROLE_LABELS[u.role] || u.role}</td>
+                  <td className="px-4 py-3">{tr(ROLE_LABELS[u.role]) || u.role}</td>
                   {!isSuper && <td className="px-4 py-3">{u.departmentName || '-'}</td>}
                   {isSuper && <td className="px-4 py-3">{u.institutionName || '-'}</td>}
                   <td className="px-4 py-3">
                     <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${
                       u.active ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
-                      {u.active ? 'Active' : 'Inactive'}
+                      {u.active ? tr('Active') : tr('Inactive')}
                     </span>
                   </td>
                   <td className="px-4 py-3">
                     {manageable && (
                       <div className="flex justify-end gap-1">
-                        <button onClick={() => openEdit(u)} title="Edit" className="rounded p-2 text-slate-600 hover:bg-slate-100">
+                        <button onClick={() => openEdit(u)} title={tr('Edit')} className="rounded p-2 text-slate-600 hover:bg-slate-100">
                           <Pencil size={16} />
                         </button>
-                        <button onClick={() => { setPwdUser(u); setNewPassword('') }} title="Reset password"
+                        <button onClick={() => { setPwdUser(u); setNewPassword('') }} title={tr('Reset password')}
                           className="rounded p-2 text-slate-600 hover:bg-slate-100">
                           <KeyRound size={16} />
                         </button>
-                        <button onClick={() => toggleActive(u)} title={u.active ? 'Deactivate' : 'Activate'}
+                        <button onClick={() => toggleActive(u)} title={u.active ? tr('Deactivate') : tr('Activate')}
                           className="rounded p-2 text-slate-600 hover:bg-slate-100">
                           <Power size={16} />
                         </button>
@@ -207,72 +209,72 @@ export default function Users() {
       </div>
 
       {/* Create / edit */}
-      <Modal open={modal.open} onClose={close} title={modal.editing ? 'Edit user' : 'New user'}>
+      <Modal open={modal.open} onClose={close} title={modal.editing ? tr('Edit user') : tr('New user')}>
         <form onSubmit={handleSubmit} className="space-y-4">
           {isSuper && !modal.editing && (
             <div>
-              <label className={labelClass}>Institution *</label>
+              <label className={labelClass}>{tr('Institution *')}</label>
               <select name="institutionId" value={form.institutionId} onChange={handleChange} className={inputClass}>
-                <option value="">Select institution</option>
+                <option value="">{tr('Select institution')}</option>
                 {institutions.filter((i) => i.active).map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
               </select>
             </div>
           )}
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className={labelClass}>Full name *</label>
+              <label className={labelClass}>{tr('Full name *')}</label>
               <input name="fullName" value={form.fullName} onChange={handleChange} className={inputClass} required />
             </div>
             <div>
-              <label className={labelClass}>Username *</label>
+              <label className={labelClass}>{tr('Username *')}</label>
               <input name="username" value={form.username} onChange={handleChange} className={inputClass}
                 disabled={!!modal.editing} required />
             </div>
             <div>
-              <label className={labelClass}>Email</label>
+              <label className={labelClass}>{tr('Email')}</label>
               <input name="email" type="email" value={form.email} onChange={handleChange} className={inputClass} />
             </div>
             <div>
-              <label className={labelClass}>Role *</label>
+              <label className={labelClass}>{tr('Role *')}</label>
               <select name="role" value={form.role} onChange={handleChange} className={inputClass}>
-                {assignableRoles.map((r) => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
+                {assignableRoles.map((r) => <option key={r} value={r}>{tr(ROLE_LABELS[r])}</option>)}
               </select>
             </div>
           </div>
           {!isSuper && (
             <div>
-              <label className={labelClass}>Department</label>
+              <label className={labelClass}>{tr('Department')}</label>
               <select name="departmentId" value={form.departmentId} onChange={handleChange} className={inputClass}>
-                <option value="">None</option>
+                <option value="">{tr('None')}</option>
                 {departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
               </select>
             </div>
           )}
           {!modal.editing && (
             <div>
-              <label className={labelClass}>Temporary password * (min 8 characters)</label>
+              <label className={labelClass}>{tr('Temporary password * (min 8 characters)')}</label>
               <input name="password" type="password" value={form.password} onChange={handleChange}
                 className={inputClass} minLength={8} required />
             </div>
           )}
           <div className="flex justify-end gap-2 pt-2">
-            <button type="button" onClick={close} className={btnGhost}>Cancel</button>
-            <button type="submit" disabled={saving} className={btnPrimary}>{saving ? 'Saving...' : 'Save'}</button>
+            <button type="button" onClick={close} className={btnGhost}>{tr('Cancel')}</button>
+            <button type="submit" disabled={saving} className={btnPrimary}>{saving ? tr('Saving...') : tr('Save')}</button>
           </div>
         </form>
       </Modal>
 
       {/* Reset password */}
-      <Modal open={!!pwdUser} onClose={() => setPwdUser(null)} title={`Reset password: ${pwdUser?.fullName || ''}`}>
+      <Modal open={!!pwdUser} onClose={() => setPwdUser(null)} title={tr('Reset password: {fullName}', { fullName: pwdUser?.fullName || '' })}>
         <form onSubmit={handleResetPassword} className="space-y-4">
           <div>
-            <label className={labelClass}>New password (min 8 characters)</label>
+            <label className={labelClass}>{tr('New password (min 8 characters)')}</label>
             <input type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)}
               className={inputClass} minLength={8} required />
           </div>
           <div className="flex justify-end gap-2">
-            <button type="button" onClick={() => setPwdUser(null)} className={btnGhost}>Cancel</button>
-            <button type="submit" disabled={saving} className={btnPrimary}>{saving ? 'Saving...' : 'Reset password'}</button>
+            <button type="button" onClick={() => setPwdUser(null)} className={btnGhost}>{tr('Cancel')}</button>
+            <button type="submit" disabled={saving} className={btnPrimary}>{saving ? tr('Saving...') : tr('Reset password')}</button>
           </div>
         </form>
       </Modal>

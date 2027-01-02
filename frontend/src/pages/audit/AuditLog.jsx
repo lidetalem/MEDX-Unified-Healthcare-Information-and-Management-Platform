@@ -1,3 +1,4 @@
+import { useI18n } from '../../i18n/useI18n'
 import { useEffect, useState } from 'react'
 import toast from 'react-hot-toast'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
@@ -12,6 +13,7 @@ const ACTIONS = [
 ]
 
 export default function AuditLog() {
+  const { tr } = useI18n()
   const [action, setAction] = useState('')
   const [page, setPage] = useState(0)
   const [data, setData] = useState({ content: [], totalElements: 0, totalPages: 0 })
@@ -26,10 +28,10 @@ export default function AuditLog() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold text-slate-800">Security log</h1>
+        <h1 className="text-2xl font-semibold text-slate-800">{tr('Security log')}</h1>
         <select value={action} onChange={(e) => { setAction(e.target.value); setPage(0) }} className={`${inputClass} max-w-[16rem]`}>
-          <option value="">All events</option>
-          {ACTIONS.map((a) => <option key={a} value={a}>{a.replace(/_/g, ' ').toLowerCase()}</option>)}
+          <option value="">{tr('All events')}</option>
+          {ACTIONS.map((a) => <option key={a} value={a}>{tr(a.replace(/_/g, ' ').toLowerCase())}</option>)}
         </select>
       </div>
 
@@ -38,7 +40,7 @@ export default function AuditLog() {
           {[['Events, last 24 hours', summary.eventsLast24h], ['Failed sign-ins, last 24 hours', summary.failedLoginsLast24h],
             ['Cross-hospital record views, last 24 hours', summary.accessEventsLast24h]].map(([l, v]) => (
             <div key={l} className="rounded-2xl bg-white p-5 shadow-sm">
-              <p className="text-xs uppercase tracking-wide text-slate-500">{l}</p>
+              <p className="text-xs uppercase tracking-wide text-slate-500">{tr(l)}</p>
               <p className={`mt-1 text-2xl font-semibold ${l.startsWith('Failed') && v > 5 ? 'text-red-600' : 'text-slate-800'}`}>{v}</p>
             </div>
           ))}
@@ -48,16 +50,16 @@ export default function AuditLog() {
       <div className="overflow-x-auto rounded-2xl bg-white shadow-sm">
         <table className="min-w-full text-sm">
           <thead className="bg-slate-50 text-left text-slate-600">
-            <tr><th className="px-4 py-3">Time</th><th className="px-4 py-3">User</th><th className="px-4 py-3">Event</th><th className="px-4 py-3">Details</th><th className="px-4 py-3">IP</th></tr>
+            <tr><th className="px-4 py-3">{tr('Time')}</th><th className="px-4 py-3">{tr('User')}</th><th className="px-4 py-3">{tr('Event')}</th><th className="px-4 py-3">{tr('Details')}</th><th className="px-4 py-3">{tr('IP')}</th></tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
-            {data.content.length === 0 && <tr><td colSpan="5" className="px-4 py-6 text-center text-slate-500">No events</td></tr>}
+            {data.content.length === 0 && <tr><td colSpan="5" className="px-4 py-6 text-center text-slate-500">{tr('No events')}</td></tr>}
             {data.content.map((a) => (
               <tr key={a.id} className="hover:bg-slate-50">
                 <td className="whitespace-nowrap px-4 py-2">{dateTime(a.createdAt)}</td>
-                <td className="px-4 py-2">{a.username || '-'}<span className="block text-xs text-slate-500">{a.role}</span></td>
+                <td className="px-4 py-2">{a.username || '-'}<span className="block text-xs text-slate-500">{tr(a.role)}</span></td>
                 <td className="px-4 py-2">
-                  <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${a.action === 'LOGIN_FAILED' ? 'bg-red-100 text-red-700' : 'bg-slate-100 text-slate-700'}`}>{a.action}</span>
+                  <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${a.action === 'LOGIN_FAILED' ? 'bg-red-100 text-red-700' : 'bg-slate-100 text-slate-700'}`}>{tr(a.action)}</span>
                 </td>
                 <td className="px-4 py-2 text-slate-600">{a.details}</td>
                 <td className="px-4 py-2 font-mono text-xs text-slate-500">{a.ipAddress}</td>
@@ -67,11 +69,11 @@ export default function AuditLog() {
         </table>
       </div>
       <div className="flex items-center justify-between text-sm text-slate-600">
-        <span>{data.totalElements} event{data.totalElements === 1 ? '' : 's'}</span>
+        <span>{tr('{totalElements} event', { totalElements: data.totalElements })}{data.totalElements === 1 ? '' : tr('s')}</span>
         <div className="flex items-center gap-2">
-          <button className={btnGhost} disabled={page === 0} onClick={() => setPage(page - 1)}><ChevronLeft size={16} /> Prev</button>
-          <span>Page {data.totalPages === 0 ? 0 : page + 1} of {data.totalPages}</span>
-          <button className={btnGhost} disabled={page + 1 >= data.totalPages} onClick={() => setPage(page + 1)}>Next <ChevronRight size={16} /></button>
+          <button className={btnGhost} disabled={page === 0} onClick={() => setPage(page - 1)}><ChevronLeft size={16} />{' '}{tr('Prev')}</button>
+          <span>{tr('Page')}{' '}{data.totalPages === 0 ? 0 : page + 1}{' '}{tr('of {totalPages}', { totalPages: data.totalPages })}</span>
+          <button className={btnGhost} disabled={page + 1 >= data.totalPages} onClick={() => setPage(page + 1)}>{tr('Next')}{' '}<ChevronRight size={16} /></button>
         </div>
       </div>
     </div>

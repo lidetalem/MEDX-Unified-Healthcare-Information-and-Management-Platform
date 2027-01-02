@@ -1,3 +1,4 @@
+import { useI18n } from '../../i18n/useI18n'
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams, Link } from 'react-router-dom'
 import toast from 'react-hot-toast'
@@ -15,6 +16,7 @@ const EMPTY = {
 }
 
 export default function PatientForm() {
+  const { tr } = useI18n()
   const { id } = useParams()
   const isEdit = !!id
   const navigate = useNavigate()
@@ -36,7 +38,7 @@ export default function PatientForm() {
         })
       })
       .catch((err) => {
-        toast.error(getErrorMessage(err, 'Patient not found'))
+        toast.error(getErrorMessage(err, tr('Patient not found')))
         navigate('/patients', { replace: true })
       })
       .finally(() => setLoading(false))
@@ -51,7 +53,7 @@ export default function PatientForm() {
       const { data } = isEdit
         ? await api.put(`/patients/${id}`, form)
         : await api.post('/patients', form)
-      toast.success(isEdit ? 'Patient updated' : `Patient registered (${data.mrn})`)
+      toast.success(isEdit ? tr('Patient updated') : tr('Patient registered ({mrn})', { mrn: data.mrn }))
       navigate(`/patients/${data.id}`, {
         state: data.activationCode ? { activationCode: data.activationCode, expiresAt: data.activationExpiresAt, globalId: data.globalId } : undefined,
       })
@@ -62,85 +64,82 @@ export default function PatientForm() {
     }
   }
 
-  if (loading) return <p className="text-slate-500">Loading...</p>
+  if (loading) return <p className="text-slate-500">{tr('Loading...')}</p>
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
       <Link to="/patients" className="inline-flex items-center gap-1 text-sm text-slate-600 hover:text-slate-900">
-        <ArrowLeft size={16} /> Back to patients
-      </Link>
+        <ArrowLeft size={16} />{' '}{tr('Back to patients')}</Link>
 
       <form onSubmit={handleSubmit} className="space-y-5 rounded-2xl bg-white p-6 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h1 className="text-xl font-semibold text-slate-800">
-            {isEdit ? 'Edit patient' : 'Register new patient'}
+            {isEdit ? tr('Edit patient') : tr('Register new patient')}
           </h1>
           <span className="rounded-full border border-blue-300 bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700">
-            {isEdit ? `MRN: ${mrn}` : 'MRN: generated on save'}
+            {isEdit ? tr('MRN: {mrn}', { mrn: mrn }) : tr('MRN: generated on save')}
           </span>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className={labelClass}>First name *</label>
+            <label className={labelClass}>{tr('First name *')}</label>
             <input name="firstName" value={form.firstName} onChange={handleChange} className={inputClass} required />
           </div>
           <div>
-            <label className={labelClass}>Last name *</label>
+            <label className={labelClass}>{tr('Last name *')}</label>
             <input name="lastName" value={form.lastName} onChange={handleChange} className={inputClass} required />
           </div>
           <div>
-            <label className={labelClass}>Gender *</label>
+            <label className={labelClass}>{tr('Gender *')}</label>
             <select name="gender" value={form.gender} onChange={handleChange} className={inputClass} required>
-              <option value="">Select gender</option>
-              <option value="MALE">Male</option>
-              <option value="FEMALE">Female</option>
+              <option value="">{tr('Select gender')}</option>
+              <option value="MALE">{tr('Male')}</option>
+              <option value="FEMALE">{tr('Female')}</option>
             </select>
           </div>
           <div>
-            <label className={labelClass}>Date of birth *</label>
+            <label className={labelClass}>{tr('Date of birth *')}</label>
             <input name="dateOfBirth" type="date" max={today} value={form.dateOfBirth}
               onChange={handleChange} className={inputClass} required />
           </div>
           <div>
-            <label className={labelClass}>Phone number *</label>
+            <label className={labelClass}>{tr('Phone number *')}</label>
             <input name="phone" value={form.phone} onChange={handleChange} className={inputClass}
-              placeholder="+251 9XX XXX XXX" required />
+              placeholder={tr('+251 9XX XXX XXX')} required />
           </div>
           <div>
-            <label className={labelClass}>Blood type</label>
+            <label className={labelClass}>{tr('Blood type')}</label>
             <select name="bloodType" value={form.bloodType} onChange={handleChange} className={inputClass}>
-              <option value="">Unknown</option>
+              <option value="">{tr('Unknown')}</option>
               {BLOOD_TYPES.map((b) => <option key={b} value={b}>{b}</option>)}
             </select>
           </div>
           <div>
-            <label className={labelClass}>Address</label>
+            <label className={labelClass}>{tr('Address')}</label>
             <input name="address" value={form.address} onChange={handleChange} className={inputClass} />
           </div>
           {!isEdit && (
             <div className="sm:col-span-2">
-              <label className={labelClass}>Government ID (optional)</label>
+              <label className={labelClass}>{tr('Government ID (optional)')}</label>
               <input name="nationalId" value={form.nationalId} onChange={handleChange} className={inputClass}
-                placeholder="Lets other institutions recognise this person" maxLength={40} />
-              <p className="mt-1 text-xs text-slate-500">
-                Already treated at another hospital? Go back and use "Find in network" instead of registering again.
-              </p>
+                placeholder={tr('Lets other institutions recognise this person')} maxLength={40} />
+              <p className="mt-1 text-xs text-slate-500">{tr('Already treated at another hospital? Go back and use "Find in network" instead of registering again.')}</p>
             </div>
           )}
           <div>
-            <label className={labelClass}>Emergency contact</label>
+            <label className={labelClass}>{tr('Emergency contact')}</label>
             <input name="emergencyContact" value={form.emergencyContact} onChange={handleChange}
-              className={inputClass} placeholder="Name and phone" />
+              className={inputClass} placeholder={tr('Name and phone')} />
           </div>
         </div>
 
         <div className="flex items-center justify-between pt-2">
-          <span className="text-xs text-slate-500">* required field</span>
+          <span className="text-xs text-slate-500">{tr('* required field')}</span>
           <div className="flex gap-2">
-            <button type="button" className={btnGhost} onClick={() => navigate(-1)}>Cancel</button>
+            <button type="button" className={btnGhost} onClick={() => navigate(-1)}>{tr('Cancel')}</button>
             <button type="submit" disabled={saving} className={btnPrimary}>
-              <Save size={16} /> {saving ? 'Saving...' : isEdit ? 'Save changes' : 'Save patient'}
+              <Save size={16} /> {saving ? tr('Saving...') : isEdit ? tr('Save changes') : tr('Save patient')}
             </button>
           </div>
         </div>
