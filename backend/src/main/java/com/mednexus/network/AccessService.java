@@ -76,7 +76,7 @@ public class AccessService {
         notificationService.notifyPatient(local.getGlobalPatientId(), "ACCESS_REQUEST",
                 "Access request from " + inst,
                 inst + " asks to view your medical records for: " + a.getPurpose()
-                        + ". Open MedNexus to approve or reject.", "/my/access");
+                        + ". Open HIMS to approve or reject.", "/my/access");
         auditService.log(AuditService.ACCESS_REQUESTED, "AccessRequest", a.getId(),
                 "Requested " + a.getScopes() + " for patient " + local.getMrn());
         return toResponses(List.of(a)).get(0);

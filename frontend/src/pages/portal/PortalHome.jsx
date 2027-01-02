@@ -25,7 +25,7 @@ export default function PortalHome() {
 
       {profile && (
         <div className="rounded-2xl bg-white p-6 shadow-sm">
-          <p className="text-xs uppercase tracking-wide text-slate-500">{tr('MedNexus Patient ID')}</p>
+          <p className="text-xs uppercase tracking-wide text-slate-500">{tr('HIMS Patient ID')}</p>
           <p className="mt-1 font-mono text-2xl font-semibold text-blue-700">{profile.globalId}</p>
           <p className="mt-3 text-lg font-medium text-slate-800">{profile.fullName}</p>
           <p className="text-sm text-slate-500">{tr('Born {dateOfBirth} - {phone}', { dateOfBirth: profile.dateOfBirth, phone: profile.phone })}</p>
