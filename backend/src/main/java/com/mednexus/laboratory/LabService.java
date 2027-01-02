@@ -1,5 +1,11 @@
 package com.mednexus.laboratory;
 
+import com.mednexus.billing.ChargeService;
+import com.mednexus.billing.InvoiceItem;
+import com.mednexus.billing.ItemCategory;
+import com.mednexus.billing.PaymentRequiredException;
+import com.mednexus.billing.SourceType;
+
 import com.mednexus.clinical.Encounter;
 import com.mednexus.clinical.EncounterRepository;
 import com.mednexus.clinical.EncounterStatus;
@@ -63,6 +69,7 @@ public class LabService {
     private final PatientRepository patientRepository;
     private final UserRepository userRepository;
     private final NotificationService notificationService;
+    private final ChargeService chargeService;
 
     // ================================================================ catalog
 
@@ -169,7 +176,7 @@ public class LabService {
 
     // ================================================================ orders: commands
 
-    @Transactional
+    @Transactional(noRollbackFor = PaymentRequiredException.class)
     public List<LabDto.OrderResponse> createOrders(LabDto.OrderRequest req) {
         AuthPrincipal p = CurrentUser.get();
         Long iid = tenantId(p);
@@ -190,6 +197,8 @@ public class LabService {
         if (tests.size() != ids.size()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "One or more selected tests are not available");
         }
+
+        chargeService.requireConsultationCleared(enc.getId());
 
         LabPriority priority = req.priority() == null ? LabPriority.ROUTINE : req.priority();
         LocalDateTime now = LocalDateTime.now(CLINIC_ZONE).withNano(0);
@@ -215,6 +224,7 @@ public class LabService {
         }
         try {
             List<LabDto.OrderResponse> saved = toResponses(orderRepository.saveAllAndFlush(orders));
+            orders.forEach(this::charge);
             notificationService.notifyRoles(iid, List.of(Role.LAB_TECHNICIAN), "LAB", "New laboratory request",
                     orders.size() + " test(s) ordered" + (priority == LabPriority.URGENT ? " - URGENT" : ""), "/lab");
             return saved;
@@ -223,20 +233,23 @@ public class LabService {
         }
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = PaymentRequiredException.class)
     public LabDto.OrderResponse collect(Long id) {
         AuthPrincipal p = CurrentUser.get();
         LabOrder o = findOrder(id, tenantId(p));
         if (o.getStatus() != ORDERED) {
             throw new ApiException(HttpStatus.CONFLICT, "The sample is already collected or the order is closed");
         }
+        InvoiceItem fee = charge(o);
+        chargeService.requireCleared(fee);
+        chargeService.released(fee, "Sample collected");
         o.setStatus(SAMPLE_COLLECTED);
         o.setCollectedAt(LocalDateTime.now(CLINIC_ZONE).withNano(0));
         o.setCollectedBy(p.userId());
         return toResponses(List.of(orderRepository.save(o))).get(0);
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = PaymentRequiredException.class)
     public LabDto.OrderResponse enterResult(Long id, LabDto.ResultRequest req) {
         AuthPrincipal p = CurrentUser.get();
         Long iid = tenantId(p);
@@ -246,6 +259,13 @@ public class LabService {
         }
         LabTest test = testRepository.findByIdAndInstitutionId(o.getTestId(), iid)
                 .orElseThrow(() -> new ResourceNotFoundException("Test", o.getTestId()));
+
+        // a collected sample was already cleared; otherwise entering the result is performing the test
+        if (o.getStatus() == ORDERED) {
+            InvoiceItem fee = charge(o);
+            chargeService.requireCleared(fee);
+            chargeService.released(fee, "Test performed");
+        }
 
         String value = req.value().trim();
         ResultFlag flag;
@@ -311,10 +331,17 @@ public class LabService {
         }
         o.setStatus(CANCELLED);
         o.setCancelReason(blankToNull(reason));
+        // a cancelled test is not charged
+        chargeService.cancel(SourceType.LAB_ORDER, o.getId(), 0, reason);
         return toResponses(List.of(orderRepository.save(o))).get(0);
     }
 
     // ================================================================ helpers
+
+    private InvoiceItem charge(LabOrder o) {
+        return chargeService.post(o.getEncounterId(), SourceType.LAB_ORDER, o.getId(), ItemCategory.LAB,
+                "Lab: " + o.getTestName(), 1, o.getPrice());
+    }
 
     private LabTest findTest(Long id, Long iid) {
         return testRepository.findByIdAndInstitutionId(id, iid)

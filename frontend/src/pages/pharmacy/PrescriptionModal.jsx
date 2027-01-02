@@ -8,6 +8,7 @@ import { getErrorMessage } from '../../utils/errors'
 import { RX_STATUS } from '../../utils/pharmacy'
 import { dateOf, timeOf } from '../../utils/dates'
 import { inputClass, btnPrimary, btnGhost } from '../../utils/styles'
+import PaymentStatus, { useCharges } from '../../components/PaymentStatus'
 
 export default function PrescriptionModal({ rx, onClose, onChanged }) {
   const { tr } = useI18n()
@@ -38,6 +39,8 @@ export default function PrescriptionModal({ rx, onClose, onChanged }) {
       })
       .catch(() => {})
   }, [rx])
+
+  const [charges, reloadCharges] = useCharges('PRESCRIPTION_ITEM', rx ? rx.items.map((i) => i.id) : [])
 
   if (!rx) return null
 
@@ -81,7 +84,8 @@ export default function PrescriptionModal({ rx, onClose, onChanged }) {
             <tbody className="divide-y divide-slate-100">
               {rx.items.map((it) => (
                 <tr key={it.id} className="align-top">
-                  <td className="py-2 pr-3 font-medium text-slate-800">{it.medicationName}</td>
+                  <td className="py-2 pr-3 font-medium text-slate-800">{it.medicationName}
+                    <span className="block"><PaymentStatus charge={charges[it.id]} onChanged={reloadCharges} /></span></td>
                   <td className="py-2 pr-3 text-slate-600">
                     {it.dosage}, {it.frequency}, {it.duration}
                     {it.instructions && <span className="block text-xs text-slate-500">{it.instructions}</span>}

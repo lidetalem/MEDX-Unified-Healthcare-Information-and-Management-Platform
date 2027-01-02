@@ -1,5 +1,8 @@
 package com.mednexus.clinical;
 
+import com.mednexus.billing.ChargeService;
+import com.mednexus.billing.PaymentRequiredException;
+
 import com.mednexus.appointment.Appointment;
 import com.mednexus.appointment.AppointmentRepository;
 import com.mednexus.appointment.AppointmentStatus;
@@ -46,6 +49,7 @@ public class ClinicalService {
     private final UserRepository userRepository;
     private final QueueEntryRepository queueEntryRepository;
     private final NotificationService notificationService;
+    private final ChargeService chargeService;
 
     // ------------------------------------------------------------ queries
 
@@ -140,15 +144,17 @@ public class ClinicalService {
         } catch (DataIntegrityViolationException ex) {
             throw new ApiException(HttpStatus.CONFLICT, "A consultation already exists for this appointment");
         }
+        chargeService.postConsultation(e.getId());
         return toResponses(List.of(e), true).get(0);
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = PaymentRequiredException.class)
     public ClinicalDto.Response update(Long id, ClinicalDto.UpdateRequest req) {
         AuthPrincipal p = CurrentUser.get();
         Encounter e = find(id, tenantId(p));
         requireOpen(e);
         requireAssignedDoctor(e, p);
+        chargeService.requireConsultationCleared(e.getId());
         applyNotes(e, req);
         return toResponses(List.of(encounterRepository.save(e)), true).get(0);
     }
@@ -191,13 +197,14 @@ public class ClinicalService {
     }
 
     /** Saves the notes, locks the consultation and completes the linked appointment. */
-    @Transactional
+    @Transactional(noRollbackFor = PaymentRequiredException.class)
     public ClinicalDto.Response complete(Long id, ClinicalDto.UpdateRequest req) {
         AuthPrincipal p = CurrentUser.get();
         Long iid = tenantId(p);
         Encounter e = find(id, iid);
         requireOpen(e);
         requireAssignedDoctor(e, p);
+        chargeService.requireConsultationCleared(e.getId());
         applyNotes(e, req);
 
         if (e.getChiefComplaint() == null || e.getDiagnosis() == null) {

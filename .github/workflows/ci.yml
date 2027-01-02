@@ -5,6 +5,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Backend unit tests
+        run: docker run --rm -v "$PWD/backend:/app" -w /app maven:3.9-eclipse-temurin-21 mvn -q -B test
       - name: Start the whole stack (files stored in the database, as online)
         run: |
           set -o pipefail
@@ -52,6 +54,8 @@ jobs:
           check hosp.doctor patients encounters queue lab/orders appointments referrals
           check hosp.admin reports/summary billing/invoices billing/unbilled prescriptions
           check patient.abebe me/records me/access-requests
+      - name: Payment authorization workflow
+        run: python3 scripts/payment_flow_test.py http://localhost:8080/api/v1
       - name: Show logs on failure
         if: failure()
         run: |

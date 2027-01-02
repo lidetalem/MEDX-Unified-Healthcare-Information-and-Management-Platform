@@ -7,9 +7,10 @@ import api from '../../api/axiosClient'
 import { useAuth } from '../../context/AuthContext'
 import Modal from '../../components/Modal'
 import { getErrorMessage } from '../../utils/errors'
-import { INVOICE_STATUS, PAYMENT_METHODS } from '../../utils/status'
+import { APPROVAL_TYPES, INVOICE_STATUS, PAYMENT_METHODS } from '../../utils/status'
 import { dateTime, money } from '../../utils/format'
 import { inputClass, labelClass, btnPrimary, btnGhost } from '../../utils/styles'
+import PaymentStatus from '../../components/PaymentStatus'
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
 
@@ -34,6 +35,11 @@ function printReceipt(r, tr) {
   win.document.close()
 }
 
+const HISTORY = {
+  PAYMENT: 'Payment recorded', AUTHORIZED: 'Approval recorded', REVOKED: 'Approval revoked',
+  RELEASED: 'Service provided', CANCELLED: 'Cancelled',
+}
+
 function InvoiceModal({ invoiceId, onClose, onChanged }) {
   const { tr } = useI18n()
   const { user } = useAuth()
@@ -42,11 +48,13 @@ function InvoiceModal({ invoiceId, onClose, onChanged }) {
   const [pay, setPay] = useState({ amount: '', method: 'CASH', reference: '' })
   const [charge, setCharge] = useState({ description: '', quantity: 1, unitPrice: '' })
   const [saving, setSaving] = useState(false)
+  const [history, setHistory] = useState([])
 
   const load = () =>
     api.get(`/billing/invoices/${invoiceId}`).then(({ data }) => {
       setInv(data)
       setPay((p) => ({ ...p, amount: data.balance > 0 ? String(data.balance) : '' }))
+      api.get(`/clearance/invoices/${invoiceId}/history`).then((r) => setHistory(r.data)).catch(() => setHistory([]))
     }).catch((err) => toast.error(getErrorMessage(err)))
 
   useEffect(() => { if (invoiceId) { setInv(null); load() } }, [invoiceId])
@@ -98,7 +106,14 @@ function InvoiceModal({ invoiceId, onClose, onChanged }) {
             <tbody className="divide-y divide-slate-100">
               {inv.items.map((i) => (
                 <tr key={i.id}>
-                  <td className="py-2">{i.description}</td>
+                  <td className="py-2">{i.description}
+                    {inv.status !== 'VOID' && (
+                      <span className="block">
+                        <PaymentStatus onChanged={() => { load(); onChanged() }} charge={{ itemId: i.id, description: i.description,
+                          amount: i.lineTotal, status: i.paymentStatus, authType: i.authType, authReason: i.authReason }} />
+                      </span>
+                    )}
+                  </td>
                   <td className="py-2 text-right">{i.quantity}</td>
                   <td className="py-2 text-right">{money(i.unitPrice)}</td>
                   <td className="py-2 text-right">{money(i.lineTotal)}</td>
@@ -163,6 +178,23 @@ function InvoiceModal({ invoiceId, onClose, onChanged }) {
               )}
             </>
           )}
+          {inv.balance < 0 && <p className="rounded-lg bg-amber-50 px-3 py-2 text-amber-800">{tr('Refund due to the patient: {amount}', { amount: money(-inv.balance) })}</p>}
+
+          {history.length > 0 && (
+            <div>
+              <h3 className="mb-1 text-xs font-semibold uppercase text-slate-500">{tr('Payment and approval history')}</h3>
+              <ul className="divide-y divide-slate-100 text-xs">
+                {history.map((h) => (
+                  <li key={h.id} className="py-2">
+                    <span className="font-medium text-slate-800">{tr(HISTORY[h.action])}</span>
+                    {h.basis && h.basis !== 'PAID' && ` · ${tr(APPROVAL_TYPES[h.basis])}`}
+                    {h.description && ` · ${h.description}`}
+                    <span className="block text-slate-500">{dateTime(h.at)} · {h.staffName} · {h.reason}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           {inv.status === 'VOID' && inv.voidReason && <p className="text-xs text-slate-500">{tr('Void reason: {voidReason}', { voidReason: inv.voidReason })}</p>}
         </div>
       )}
@@ -201,14 +233,18 @@ export default function Billing() {
     }
   }
 
-  const refresh = () => { loadUnbilled(); loadInvoices() }
+  const [balances, setBalances] = useState([])
+  const loadBalances = () => api.get('/clearance/balances').then((r) => setBalances(r.data)).catch(() => {})
+  useEffect(() => { if (tab === 'BALANCES') loadBalances() }, [tab])
+
+  const refresh = () => { loadUnbilled(); loadInvoices(); loadBalances() }
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold text-slate-800">{tr('Billing')}</h1>
         <div className="flex gap-2 text-sm">
-          {[['READY', tr('Ready to bill ({count})', { count: unbilled.length })], ['INVOICES', 'Invoices']].map(([v, l]) => (
+          {[['READY', tr('Ready to bill ({count})', { count: unbilled.length })], ['INVOICES', 'Invoices'], ['BALANCES', 'Outstanding balances']].map(([v, l]) => (
             <button key={v} onClick={() => setTab(v)}
               className={`rounded-lg px-3 py-1.5 ${tab === v ? 'bg-blue-600 text-white' : 'bg-white text-slate-700 shadow-sm'}`}>{tr(l)}</button>
           ))}
@@ -231,6 +267,26 @@ export default function Billing() {
                   <td className="px-4 py-3 text-right">
                     {isCashier && <button onClick={() => generate(u.encounterId)} className={btnPrimary}><FilePlus2 size={16} />{' '}{tr('Create invoice')}</button>}
                   </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {tab === 'BALANCES' && (
+        <div className="overflow-x-auto rounded-2xl bg-white shadow-sm">
+          <table className="min-w-full text-sm">
+            <thead className="bg-slate-50 text-left text-slate-600">
+              <tr><th className="px-4 py-3">{tr('Patient')}</th><th className="px-4 py-3">{tr('Open invoices')}</th><th className="px-4 py-3 text-right">{tr('Balance')}</th></tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {balances.length === 0 && <tr><td colSpan="3" className="px-4 py-6 text-center text-slate-500">{tr('No outstanding balances')}</td></tr>}
+              {balances.map((b) => (
+                <tr key={b.patientId} className="hover:bg-slate-50">
+                  <td className="px-4 py-3"><Link to={`/patients/${b.patientId}`} className="font-medium text-blue-700 hover:underline">{b.patientName}</Link><span className="ml-2 font-mono text-xs text-slate-500">{b.patientMrn}</span></td>
+                  <td className="px-4 py-3">{b.openInvoices}</td>
+                  <td className="px-4 py-3 text-right font-semibold">{money(b.balance)}</td>
                 </tr>
               ))}
             </tbody>

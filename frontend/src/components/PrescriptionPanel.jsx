@@ -8,6 +8,7 @@ import Modal from './Modal'
 import { getErrorMessage } from '../utils/errors'
 import { RX_STATUS } from '../utils/pharmacy'
 import { inputClass, labelClass, btnPrimary, btnGhost } from '../utils/styles'
+import PaymentStatus, { useCharges } from './PaymentStatus'
 
 const EMPTY_ROW = { medicationId: '', dosage: '', frequency: '', duration: '', quantity: '', instructions: '' }
 
@@ -159,6 +160,7 @@ export default function PrescriptionPanel({ encounterId, canPrescribe }) {
   }
 
   useEffect(() => { load() }, [encounterId])
+  const [charges, reloadCharges] = useCharges('PRESCRIPTION_ITEM', list.flatMap((rx) => rx.items.map((i) => i.id)))
 
   const cancel = async (rx) => {
     if (!window.confirm(tr('Cancel this prescription?'))) return
@@ -213,6 +215,7 @@ export default function PrescriptionPanel({ encounterId, canPrescribe }) {
                       <p className="font-medium text-slate-800">{it.medicationName}</p>
                       <p className="text-slate-600">{it.dosage}, {it.frequency}, {it.duration}</p>
                       {it.instructions && <p className="text-xs text-slate-500">{it.instructions}</p>}
+                      <PaymentStatus charge={charges[it.id]} onChanged={reloadCharges} />
                     </div>
                     <span className="text-slate-600">{tr('{quantityDispensed} / {quantity} dispensed', { quantityDispensed: it.quantityDispensed, quantity: it.quantity })}</span>
                   </li>

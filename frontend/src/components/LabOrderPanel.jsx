@@ -8,6 +8,7 @@ import Modal from './Modal'
 import { getErrorMessage } from '../utils/errors'
 import { FLAG, ORDER_STATUS, formatResult } from '../utils/lab'
 import { inputClass, labelClass, btnPrimary, btnGhost } from '../utils/styles'
+import PaymentStatus, { useCharges } from './PaymentStatus'
 
 function OrderTestsModal({ open, encounterId, onClose, onSaved }) {
   const { tr } = useI18n()
@@ -120,6 +121,7 @@ export default function LabOrderPanel({ encounterId, canOrder }) {
   }
 
   useEffect(() => { load() }, [encounterId])
+  const [charges, reloadCharges] = useCharges('LAB_ORDER', orders.map((o) => o.id))
 
   const cancel = async (o) => {
     if (!window.confirm(tr('Cancel {testName}?', { testName: o.testName }))) return
@@ -180,6 +182,7 @@ export default function LabOrderPanel({ encounterId, canOrder }) {
                   {o.result?.comments && <p className="mt-1 text-xs text-slate-500">{o.result.comments}</p>}
                 </div>
                 <div className="flex items-center gap-2">
+                  <PaymentStatus charge={charges[o.id]} onChanged={reloadCharges} />
                   <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${ORDER_STATUS[o.status].cls}`}>
                     {tr(ORDER_STATUS[o.status].label)}
                   </span>

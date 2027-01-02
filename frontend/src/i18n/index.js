@@ -28,6 +28,7 @@ window.addEventListener('storage', (e) => { if (e.key === STORAGE_KEY) apply(rea
 
 // Server messages that contain a changing part
 const PATTERNS = [
+  [/^Payment required before this service: (.+)$/, 'ከዚህ አገልግሎት በፊት ክፍያ ያስፈልጋል፦ {0}'],
   [/^(.+) not found$/, '{0} አልተገኘም'],
   [/^Not enough usable stock for (.+)$/, 'ለ{0} በቂ ጥቅም ላይ የሚውል ክምችት የለም'],
   [/^(.+) is already ordered for this consultation$/, '{0} ለዚህ ምክክር አስቀድሞ ታዟል'],

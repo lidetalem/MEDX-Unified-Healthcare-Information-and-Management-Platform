@@ -11,6 +11,7 @@ import { getErrorMessage } from '../../utils/errors'
 import { FLAG, ORDER_STATUS, formatResult } from '../../utils/lab'
 import { dateOf, timeOf } from '../../utils/dates'
 import { inputClass, btnGhost } from '../../utils/styles'
+import PaymentStatus, { useCharges } from '../../components/PaymentStatus'
 
 const PAGE_SIZE = 15
 
@@ -45,6 +46,7 @@ export default function LabOrders() {
   }
 
   useEffect(() => { load() }, [filter, page])
+  const [charges, reloadCharges] = useCharges('LAB_ORDER', data.content.map((o) => o.id))
 
   const collect = async (o) => {
     try {
@@ -139,6 +141,7 @@ export default function LabOrders() {
                     <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${ORDER_STATUS[o.status].cls}`}>
                       {tr(ORDER_STATUS[o.status].label)}
                     </span>
+                    <span className="mt-1 block"><PaymentStatus charge={charges[o.id]} onChanged={reloadCharges} /></span>
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex justify-end gap-1">

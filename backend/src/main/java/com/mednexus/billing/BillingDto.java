@@ -29,7 +29,9 @@ public final class BillingDto {
     public record VoidRequest(@Size(max = 200) String reason) {}
 
     public record ItemResponse(Long id, ItemCategory category, String description, int quantity,
-                               BigDecimal unitPrice, BigDecimal lineTotal) {}
+                               BigDecimal unitPrice, BigDecimal lineTotal,
+                               ChargeStatus paymentStatus, BigDecimal paidAmount, AuthorizationType authType,
+                               String authReason) {}
 
     public record PaymentResponse(Long id, String receiptNo, BigDecimal amount, PaymentMethod method,
                                   String reference, String receivedByName, LocalDateTime paidAt) {}

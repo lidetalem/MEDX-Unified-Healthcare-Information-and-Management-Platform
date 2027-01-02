@@ -1,5 +1,11 @@
 package com.mednexus.pharmacy;
 
+import com.mednexus.billing.ChargeService;
+import com.mednexus.billing.InvoiceItem;
+import com.mednexus.billing.ItemCategory;
+import com.mednexus.billing.PaymentRequiredException;
+import com.mednexus.billing.SourceType;
+
 import com.mednexus.clinical.Encounter;
 import com.mednexus.clinical.EncounterRepository;
 import com.mednexus.clinical.EncounterStatus;
@@ -49,6 +55,7 @@ public class PrescriptionService {
     private final PatientRepository patientRepository;
     private final UserRepository userRepository;
     private final NotificationService notificationService;
+    private final ChargeService chargeService;
 
     // ================================================================ queries
 
@@ -90,7 +97,7 @@ public class PrescriptionService {
 
     // ================================================================ prescribing
 
-    @Transactional
+    @Transactional(noRollbackFor = PaymentRequiredException.class)
     public PrescriptionDto.Response create(PrescriptionDto.CreateRequest req) {
         AuthPrincipal p = CurrentUser.get();
         Long iid = tenantId(p);
@@ -116,6 +123,8 @@ public class PrescriptionService {
         if (meds.size() != medIds.size()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "One or more selected medicines are not available");
         }
+
+        chargeService.requireConsultationCleared(enc.getId());
 
         Prescription rx = new Prescription();
         rx.setInstitutionId(iid);
@@ -145,6 +154,7 @@ public class PrescriptionService {
             items.add(it);
         }
         itemRepository.saveAll(items);
+        for (PrescriptionItem it : items) charge(rx, it);
         notificationService.notifyRoles(iid, List.of(Role.PHARMACIST), "PHARMACY", "New prescription",
                 items.size() + " medicine(s) to dispense", "/pharmacy");
         return toResponses(List.of(rx)).get(0);
@@ -152,7 +162,7 @@ public class PrescriptionService {
 
     // ================================================================ dispensing (FEFO)
 
-    @Transactional
+    @Transactional(noRollbackFor = PaymentRequiredException.class)
     public PrescriptionDto.Response dispense(Long id, PrescriptionDto.DispenseRequest req) {
         AuthPrincipal p = CurrentUser.get();
         Long iid = tenantId(p);
@@ -188,6 +198,14 @@ public class PrescriptionService {
         if (wanted.isEmpty()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Enter a quantity to dispense for at least one item");
         }
+
+        // payment gate: every requested unit must be paid for or approved before any stock moves
+        Map<Long, InvoiceItem> fees = new HashMap<>();
+        for (Long itemId : wanted.keySet()) fees.put(itemId, charge(rx, byId.get(itemId)));
+        for (Map.Entry<Long, Integer> e : wanted.entrySet()) {
+            chargeService.requireUnits(fees.get(e.getKey()), byId.get(e.getKey()).getQuantityDispensed() + e.getValue());
+        }
+        fees.forEach((itemId, fee) -> chargeService.released(fee, "Dispensed " + wanted.get(itemId) + " unit(s)"));
 
         // 2) take stock: earliest expiry first; any shortage throws and rolls back everything
         LocalDate today = LocalDate.now(CLINIC_ZONE);
@@ -240,11 +258,20 @@ public class PrescriptionService {
         }
         rx.setStatus(CANCELLED);
         rx.setCancelReason(blankToNull(reason));
+        // only what was already handed over stays charged
+        for (PrescriptionItem it : itemRepository.findByPrescriptionIdOrderByIdAsc(rx.getId())) {
+            chargeService.cancel(SourceType.PRESCRIPTION_ITEM, it.getId(), it.getQuantityDispensed(), reason);
+        }
         prescriptionRepository.save(rx);
         return toResponses(List.of(rx)).get(0);
     }
 
     // ================================================================ helpers
+
+    private InvoiceItem charge(Prescription rx, PrescriptionItem it) {
+        return chargeService.post(rx.getEncounterId(), SourceType.PRESCRIPTION_ITEM, it.getId(), ItemCategory.PHARMACY,
+                "Medicine: " + it.getMedicationName(), it.getQuantity(), it.getUnitPrice());
+    }
 
     private void recordDispense(Long iid, PrescriptionItem it, StockBatch b, int qty, Long userId) {
         StockMovement m = new StockMovement();

@@ -12,6 +12,7 @@ import { inputClass, labelClass, btnPrimary } from '../../utils/styles'
 import LabOrderPanel from '../../components/LabOrderPanel'
 import PrescriptionPanel from '../../components/PrescriptionPanel'
 import ReferralPanel from '../../components/ReferralPanel'
+import PaymentStatus, { useCharges } from '../../components/PaymentStatus'
 
 const EMPTY_VITALS = {
   temperature: '', pulse: '', bpSystolic: '', bpDiastolic: '',
@@ -58,6 +59,8 @@ export default function EncounterDetail() {
         navigate('/encounters', { replace: true })
       })
   }, [id])
+
+  const [fees, reloadFees] = useCharges('CONSULTATION', [Number(id)])
 
   if (!e) return <p className="text-slate-500">{tr('Loading...')}</p>
 
@@ -209,6 +212,21 @@ export default function EncounterDetail() {
           </form>
         )}
       </div>
+      {fees[e.id] && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-white p-6 text-sm shadow-sm">
+          <div>
+            <h2 className="font-semibold text-slate-800">{tr('Consultation fee')}</h2>
+            {!['PAID', 'APPROVED'].includes(fees[e.id].status) && (
+              <p className="text-xs text-amber-700">{tr('Notes, orders and prescriptions open after payment or approval. Vital signs can be recorded now.')}</p>
+            )}
+          </div>
+          <span className="flex items-center gap-2">
+            <button type="button" className="text-xs text-slate-500 hover:underline" onClick={reloadFees}>{tr('Refresh')}</button>
+            <PaymentStatus charge={fees[e.id]} onChanged={reloadFees} />
+          </span>
+        </div>
+      )}
+
       <LabOrderPanel encounterId={e.id} canOrder={canEditNotes} />
       <PrescriptionPanel encounterId={e.id} canPrescribe={canEditNotes} />
       {user.role === 'DOCTOR' && isAssignedDoctor && (

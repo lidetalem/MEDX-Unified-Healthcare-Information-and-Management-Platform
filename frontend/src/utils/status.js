@@ -16,7 +16,7 @@ export const REFERRAL_STATUS = {
 }
 
 export const INVOICE_STATUS = {
-  UNPAID: { label: 'Unpaid', cls: 'bg-amber-100 text-amber-700' },
+  UNPAID: { label: 'Pending', cls: 'bg-amber-100 text-amber-700' },
   PARTIALLY_PAID: { label: 'Partly paid', cls: 'bg-blue-100 text-blue-700' },
   PAID: { label: 'Paid', cls: 'bg-green-100 text-green-700' },
   VOID: { label: 'Void', cls: 'bg-slate-200 text-slate-700' },
@@ -44,4 +44,15 @@ export const PAYMENT_METHODS = {
 export const PRIORITY_BADGE = {
   URGENT: 'bg-red-100 text-red-700',
   EMERGENCY: 'bg-red-100 text-red-700',
+}
+
+export const CHARGE_STATUS = {
+  PENDING: { label: 'Pending', cls: 'bg-amber-100 text-amber-700' },
+  PARTIALLY_PAID: { label: 'Partially paid', cls: 'bg-blue-100 text-blue-700' },
+  PAID: { label: 'Paid', cls: 'bg-green-100 text-green-700' },
+  APPROVED: { label: 'Approved', cls: 'bg-indigo-100 text-indigo-700' },
+}
+
+export const APPROVAL_TYPES = {
+  EMERGENCY: 'Emergency', INSURANCE: 'Insurance', CREDIT: 'Credit arrangement', PARTIAL_PAYMENT: 'Partial payment',
 }
