@@ -27,8 +27,7 @@ public class CommonMedicationService {
     public CommonMedicationDto.Response create(CommonMedicationDto.Request request) {
         requireSuperAdmin();
         String strength = request.strength() == null ? "" : request.strength().trim();
-        if (commonRepository.existsByNameIgnoreCaseAndStrengthIgnoreCaseAndForm(
-                request.name().trim(), strength, request.form())) {
+        if (commonRepository.existsDuplicate(request.name().trim(), strength, request.form())) {
             throw new ApiException(HttpStatus.CONFLICT, "This medicine already exists in the common catalogue");
         }
         CommonMedication item = new CommonMedication();
