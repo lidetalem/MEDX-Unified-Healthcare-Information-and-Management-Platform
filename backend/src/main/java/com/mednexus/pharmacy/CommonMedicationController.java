@@ -18,8 +18,7 @@ public class CommonMedicationController {
     @GetMapping
     @PreAuthorize("hasAnyRole('SUPER_ADMIN','INSTITUTION_ADMIN','PHARMACIST')")
     public List<CommonMedicationDto.Response> list() {
-        return service.list().stream().map(item -> new CommonMedicationDto.Response(
-                item.id(), item.name(), item.strength(), item.form(), item.label(), item.dispensingUnit())).toList();
+        return service.list();
     }
 
     @PostMapping
