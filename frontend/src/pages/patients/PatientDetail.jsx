@@ -142,7 +142,7 @@ export default function PatientDetail() {
       {code && (
         <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6">
           <h2 className="flex items-center gap-2 text-sm font-semibold text-amber-900"><KeyRound size={16} />{' '}{tr('Patient portal activation')}</h2>
-          <p className="mt-2 text-sm text-amber-900">{tr('Give this to the patient. With it they open their own MedNexus account to follow their queue, records and access requests.')}</p>
+          <p className="mt-2 text-sm text-amber-900">{tr('Give this to the patient. With it they open their own HIMS account to follow their queue, records and access requests.')}</p>
           <p className="mt-3 font-mono text-sm text-amber-900">{tr('Patient ID:')}{' '}<b>{code.globalId || p.globalId}</b></p>
           <p className="font-mono text-2xl font-semibold tracking-widest text-amber-900">{code.activationCode}</p>
           <p className="text-xs text-amber-800">{tr('Shown only now. Valid until')}{' '}{code.expiresAt?.slice(0, 10)}{tr('. Activation page: /activate')}</p>

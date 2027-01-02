@@ -8,7 +8,7 @@ import Modal from './Modal'
 import { getErrorMessage } from '../utils/errors'
 import { inputClass, labelClass, btnPrimary, btnGhost } from '../utils/styles'
 
-/** Looks for a person who already has a MedNexus identity at another institution. */
+/** Looks for a person who already has a HIMS identity at another institution. */
 export default function NetworkSearchModal({ open, onClose }) {
   const { tr } = useI18n()
   const navigate = useNavigate()

@@ -112,7 +112,7 @@ public class InstitutionService {
                 u.setActive(true);
                 userRepository.save(u);
                 notificationService.notifyUser(u.getId(), "INSTITUTION", "Institution approved",
-                        i.getName() + " is now an active member of the MedNexus network.", "/dashboard");
+                        i.getName() + " is now an active member of the HIMS network.", "/dashboard");
             }
         }
         return InstitutionDto.Response.from(i);

@@ -1,4 +1,4 @@
-# MedNexus - Unified Healthcare Information and Management Platform
+# HIMS - Health Information Management System
 
 React + Spring Boot (Java 21) + PostgreSQL.
 

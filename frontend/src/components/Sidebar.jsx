@@ -64,7 +64,7 @@ export default function Sidebar({ open, onClose }) {
       >
         {/* Logo / Brand */}
         <div className="flex h-16 shrink-0 items-center gap-2 px-6 text-lg font-semibold">
-          <HeartPulse className="text-blue-400" size={22} />{tr('MedNexus')}</div>
+          <HeartPulse className="text-blue-400" size={22} />{tr('HIMS')}</div>
 
         {/* Navigation menu */}
         <nav className="mt-2 min-h-0 flex-1 space-y-1 overflow-y-auto px-3 pb-4">

@@ -38,7 +38,7 @@ export default function ActivateAccount() {
       <Preferences floating />
       <form onSubmit={submit} className="w-full max-w-md space-y-4 rounded-2xl bg-white p-8 shadow">
         <div className="flex items-center gap-2 text-blue-700">
-          <HeartPulse /> <span className="text-lg font-semibold">{tr('MedNexus')}</span>
+          <HeartPulse /> <span className="text-lg font-semibold">{tr('HIMS')}</span>
         </div>
         <div>
           <h1 className="text-xl font-semibold text-slate-800">{tr('Activate your patient account')}</h1>

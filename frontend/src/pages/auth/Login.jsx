@@ -47,8 +47,8 @@ export default function Login() {
       >
         <div className="hidden flex-col justify-center bg-blue-600 p-8 text-white md:flex">
           <HeartPulse size={40} />
-          <h1 className="mt-4 text-3xl font-semibold">{tr('MedNexus')}</h1>
-          <p className="mt-2 text-sm text-blue-100">{tr('Healthcare information management for your institution.')}</p>
+          <h1 className="mt-4 text-3xl font-semibold">{tr('HIMS')}</h1>
+          <p className="mt-2 text-sm text-blue-100">{tr('Health Information Management System')}</p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4 p-8">

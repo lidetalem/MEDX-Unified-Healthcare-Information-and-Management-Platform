@@ -47,7 +47,7 @@ export default function RegisterInstitution() {
         <div className="w-full max-w-md rounded-2xl bg-white p-8 text-center shadow">
           <CheckCircle2 className="mx-auto text-green-600" size={44} />
           <h1 className="mt-4 text-xl font-semibold text-slate-800">{tr('Application received')}</h1>
-          <p className="mt-2 text-sm text-slate-600">{tr('The MedNexus team will review your institution. You can sign in with the administrator account you just created as soon as it is approved.')}</p>
+          <p className="mt-2 text-sm text-slate-600">{tr('The HIMS team will review your institution. You can sign in with the administrator account you just created as soon as it is approved.')}</p>
           <Link to="/login" className={`${btnPrimary} mt-6`}>{tr('Back to sign in')}</Link>
         </div>
       </div>
@@ -59,7 +59,7 @@ export default function RegisterInstitution() {
       <Preferences floating />
       <form onSubmit={submit} className="w-full max-w-2xl space-y-5 rounded-2xl bg-white p-8 shadow">
         <div className="flex items-center gap-2 text-blue-700">
-          <HeartPulse /> <span className="text-lg font-semibold">{tr('MedNexus')}</span>
+          <HeartPulse /> <span className="text-lg font-semibold">{tr('HIMS')}</span>
         </div>
         <div>
           <h1 className="text-2xl font-semibold text-slate-800">{tr('Register your institution')}</h1>
