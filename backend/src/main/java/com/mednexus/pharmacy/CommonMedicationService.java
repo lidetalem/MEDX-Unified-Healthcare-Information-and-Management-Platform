@@ -18,7 +18,7 @@ public class CommonMedicationService {
     private final MedicationRepository medicationRepository;
 
     @Transactional(readOnly = true)
-    public List<CommonMedicationDto> list() {
+    public List<CommonMedicationDto.Response> list() {
         return commonRepository.findByActiveTrueOrderByNameAsc().stream()
                 .map(CommonMedicationDto::from).toList();
     }
