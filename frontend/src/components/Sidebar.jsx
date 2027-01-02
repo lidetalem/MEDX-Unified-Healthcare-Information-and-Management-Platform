@@ -13,7 +13,7 @@ import {
 } from '../utils/roles'
 
 const MENU = [
-  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, roles: ['SUPER_ADMIN', 'INSTITUTION_ADMIN', 'DOCTOR', 'NURSE', 'RECEPTIONIST', 'LAB_TECHNICIAN', 'PHARMACIST'] },
+  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, roles: ['SUPER_ADMIN', 'INSTITUTION_ADMIN', 'DOCTOR', 'NURSE', 'RECEPTIONIST', 'LAB_TECHNICIAN', 'PHARMACIST', 'CASHIER'] },
   { to: '/my', label: 'My health', icon: HeartPulse, roles: ['PATIENT'] },
   { to: '/my/records', label: 'My records', icon: FileText, roles: ['PATIENT'] },
   { to: '/my/access', label: 'Record access', icon: ShieldCheck, roles: ['PATIENT'] },

@@ -686,6 +686,7 @@ export default {
   'Receptionist': 'እንግዳ ተቀባይ',
   'Lab Technician': 'የላቦራቶሪ ባለሙያ',
   'Pharmacist': 'ፋርማሲስት',
+  'Cashier': 'ገንዘብ ተቀባይ',
   'Scheduled': 'ቀጠሮ ተይዟል',
   'Checked in': 'ደርሷል',
   'Sample collected': 'ናሙና ተወስዷል',

@@ -14,8 +14,8 @@ import java.util.List;
 @RequiredArgsConstructor
 public class BillingController {
 
-    private static final String VIEW = "hasRole('INSTITUTION_ADMIN')";
-    private static final String MANAGE = "hasRole('INSTITUTION_ADMIN')";
+    private static final String VIEW = "hasAnyRole('INSTITUTION_ADMIN','CASHIER')";
+    private static final String CASHIER = "hasRole('CASHIER')";
 
     private final BillingService service;
 
@@ -43,26 +43,26 @@ public class BillingController {
     }
 
     @PostMapping("/invoices")
-    @PreAuthorize(MANAGE)
+    @PreAuthorize(CASHIER)
     @ResponseStatus(HttpStatus.CREATED)
     public BillingDto.InvoiceResponse generate(@Valid @RequestBody BillingDto.GenerateRequest req) {
         return service.generate(req.encounterId());
     }
 
     @PostMapping("/invoices/{id}/items")
-    @PreAuthorize(MANAGE)
+    @PreAuthorize(CASHIER)
     public BillingDto.InvoiceResponse addItem(@PathVariable Long id, @Valid @RequestBody BillingDto.AddItemRequest req) {
         return service.addItem(id, req);
     }
 
     @PostMapping("/invoices/{id}/payments")
-    @PreAuthorize(MANAGE)
+    @PreAuthorize(CASHIER)
     public BillingDto.InvoiceResponse pay(@PathVariable Long id, @Valid @RequestBody BillingDto.PaymentRequest req) {
         return service.pay(id, req);
     }
 
     @PostMapping("/invoices/{id}/void")
-    @PreAuthorize(MANAGE)
+    @PreAuthorize(CASHIER)
     public BillingDto.InvoiceResponse voidInvoice(@PathVariable Long id, @Valid @RequestBody BillingDto.VoidRequest req) {
         return service.voidInvoice(id, req.reason());
     }

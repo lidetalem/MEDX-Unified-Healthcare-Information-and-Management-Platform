@@ -73,7 +73,7 @@ export default function Dashboard() {
             <p className="text-sm text-slate-500">{user.role === 'DOCTOR' ? tr('Call your next patient.') : tr('Tickets and waiting lists for today.')}</p>
           </Link>
         )}
-        {user.role === 'INSTITUTION_ADMIN' && (
+        {['INSTITUTION_ADMIN', 'CASHIER'].includes(user.role) && (
           <Link to="/billing" className="rounded-2xl bg-white p-6 shadow-sm transition hover:shadow">
             <Receipt className="text-blue-600" />
             <p className="mt-3 font-medium text-slate-800">{tr('Billing')}</p>

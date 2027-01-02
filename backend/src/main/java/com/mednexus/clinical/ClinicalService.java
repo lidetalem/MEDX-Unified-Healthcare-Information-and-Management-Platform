@@ -214,7 +214,7 @@ public class ClinicalService {
             queueEntryRepository.save(q);
         });
         Patient visitPatient = patientRepository.findById(e.getPatientId()).orElse(null);
-        notificationService.notifyRoles(iid, List.of(Role.INSTITUTION_ADMIN), "BILLING", "Visit ready for billing",
+        notificationService.notifyRoles(iid, List.of(Role.CASHIER), "BILLING", "Visit ready for billing",
                 (visitPatient == null ? "A patient" : visitPatient.getFirstName() + " " + visitPatient.getLastName())
                         + " finished the consultation.", "/billing");
 

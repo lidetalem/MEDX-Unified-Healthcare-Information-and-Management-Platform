@@ -37,7 +37,7 @@ function printReceipt(r, tr) {
 function InvoiceModal({ invoiceId, onClose, onChanged }) {
   const { tr } = useI18n()
   const { user } = useAuth()
-  const canBill = user.role === 'INSTITUTION_ADMIN'
+  const isCashier = user.role === 'CASHIER'
   const [inv, setInv] = useState(null)
   const [pay, setPay] = useState({ amount: '', method: 'CASH', reference: '' })
   const [charge, setCharge] = useState({ description: '', quantity: 1, unitPrice: '' })
@@ -127,7 +127,7 @@ function InvoiceModal({ invoiceId, onClose, onChanged }) {
             </div>
           )}
 
-          {canBill && live && (
+          {isCashier && live && (
             <>
               <form onSubmit={(e) => { e.preventDefault(); run(() => api.post(`/billing/invoices/${inv.id}/payments`, { ...pay, amount: Number(pay.amount) }), tr('Payment recorded')) }}
                 className="space-y-3 rounded-xl bg-slate-50 p-4">
@@ -159,7 +159,7 @@ function InvoiceModal({ invoiceId, onClose, onChanged }) {
               {inv.status === 'UNPAID' && (
                 <button className="text-xs text-red-600 hover:underline"
                   onClick={() => window.confirm(tr('Void this invoice? The visit goes back to unbilled.')) &&
-                    run(() => api.post(`/billing/invoices/${inv.id}/void`, { reason: 'Voided by hospital admin' }), tr('Invoice voided'))}>{tr('Void invoice')}</button>
+                    run(() => api.post(`/billing/invoices/${inv.id}/void`, { reason: 'Voided by cashier' }), tr('Invoice voided'))}>{tr('Void invoice')}</button>
               )}
             </>
           )}
@@ -173,8 +173,8 @@ function InvoiceModal({ invoiceId, onClose, onChanged }) {
 export default function Billing() {
   const { tr } = useI18n()
   const { user } = useAuth()
-  const canBill = user.role === 'INSTITUTION_ADMIN'
-  const [tab, setTab] = useState(canBill ? 'READY' : 'INVOICES')
+  const isCashier = user.role === 'CASHIER'
+  const [tab, setTab] = useState(isCashier ? 'READY' : 'INVOICES')
   const [unbilled, setUnbilled] = useState([])
   const [status, setStatus] = useState('')
   const [page, setPage] = useState(0)
@@ -229,7 +229,7 @@ export default function Billing() {
                   <td className="px-4 py-3"><span className="font-medium text-slate-800">{u.patientName}</span><span className="ml-2 font-mono text-xs text-slate-500">{u.patientMrn}</span></td>
                   <td className="px-4 py-3">{u.doctorName}</td>
                   <td className="px-4 py-3 text-right">
-                    {canBill && <button onClick={() => generate(u.encounterId)} className={btnPrimary}><FilePlus2 size={16} />{' '}{tr('Create invoice')}</button>}
+                    {isCashier && <button onClick={() => generate(u.encounterId)} className={btnPrimary}><FilePlus2 size={16} />{' '}{tr('Create invoice')}</button>}
                   </td>
                 </tr>
               ))}
