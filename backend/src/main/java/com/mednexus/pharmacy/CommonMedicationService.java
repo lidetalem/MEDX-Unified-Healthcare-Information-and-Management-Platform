@@ -24,7 +24,7 @@ public class CommonMedicationService {
     }
 
     @Transactional
-    public CommonMedicationDto create(CommonMedicationDto.Request request) {
+    public CommonMedicationDto.Response create(CommonMedicationDto.Request request) {
         requireSuperAdmin();
         String strength = request.strength() == null ? "" : request.strength().trim();
         if (commonRepository.existsByNameIgnoreCaseAndStrengthIgnoreCaseAndForm(
