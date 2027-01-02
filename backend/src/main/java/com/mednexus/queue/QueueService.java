@@ -1,5 +1,6 @@
 package com.mednexus.queue;
 
+import com.mednexus.billing.ChargeService;
 import com.mednexus.appointment.Appointment;
 import com.mednexus.appointment.AppointmentRepository;
 import com.mednexus.appointment.AppointmentStatus;
@@ -57,6 +58,7 @@ public class QueueService {
     private final InstitutionRepository institutionRepository;
     private final ClinicalService clinicalService;
     private final NotificationService notificationService;
+    private final ChargeService chargeService;
 
     // ================================================================ queries
 
@@ -168,6 +170,7 @@ public class QueueService {
             throw new ApiException(HttpStatus.CONFLICT, "This patient is already waiting in this department");
         }
 
+        chargeService.postVisitFee(patient.getId());
         String ticket = QueueDto.ticketLabel(dept.getName(), q.getTicketNumber());
         notificationService.notifyUser(doctor.getId(), "QUEUE", "New patient in your queue",
                 patient.getFirstName() + " " + patient.getLastName() + " (" + ticket + ")"
@@ -227,6 +230,7 @@ public class QueueService {
         QueueEntry q = find(id, tenantId(CurrentUser.get()));
         requireOpen(q);
         q.setStatus(CANCELLED);
+        dropFeeIfGone(q);
         return toResponses(List.of(repository.save(q))).get(0);
     }
 
@@ -239,6 +243,7 @@ public class QueueService {
             throw new ApiException(HttpStatus.FORBIDDEN, "This patient is in another doctor's queue");
         }
         q.setStatus(NO_SHOW);
+        dropFeeIfGone(q);
         return toResponses(List.of(repository.save(q))).get(0);
     }
 
@@ -376,5 +381,14 @@ public class QueueService {
 
     private String blankToNull(String s) {
         return (s == null || s.isBlank()) ? null : s.trim();
+    }
+
+    /** A walk-in who leaves the queue should not keep an unpaid fee. */
+    private void dropFeeIfGone(QueueEntry q) {
+        if (q.getAppointmentId() != null) return;
+        repository.flush();
+        if (repository.findByPatientIdInAndQueueDateAndStatusIn(List.of(q.getPatientId()), today(), ACTIVE).isEmpty()) {
+            chargeService.dropVisitFee(q.getPatientId(), "Left the queue");
+        }
     }
 }

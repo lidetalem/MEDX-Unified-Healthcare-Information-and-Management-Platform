@@ -22,4 +22,6 @@ public interface EncounterRepository extends JpaRepository<Encounter, Long>, Jpa
     java.util.Optional<Encounter> lockByIdAndInstitutionId(
             @org.springframework.data.repository.query.Param("id") Long id,
             @org.springframework.data.repository.query.Param("iid") Long institutionId);
+
+    boolean existsByInstitutionIdAndPatientIdAndStatus(Long institutionId, Long patientId, EncounterStatus status);
 }
